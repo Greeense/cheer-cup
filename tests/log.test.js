@@ -69,7 +69,11 @@ test('앞으로칸, 뒤로칸, 쉬기칸과 건너뛰기, 빈칸', () => {
   const a = rollDice(ready(), face(3)).room;
   assert.deepEqual(describe(a, applyCell(a)), [['이동', '현우 앞으로 3칸 (3번 칸 → 6번 칸)']]);
   const b = rollDice(ready(), face(5)).room;
-  assert.deepEqual(describe(b, applyCell(b)), [['이동', '현우 뒤로 2칸 (5번 칸 → 3번 칸)']]);
+  assert.deepEqual(describe(b, applyCell(b)), [['이동', '현우 뒤로 3칸 (5번 칸 → 2번 칸)']]);
+  // 옮겨 간 칸의 일도 한 줄씩 이어서 남는다
+  assert.deepEqual(describe(applyCell(b), applyCell(applyCell(b))), [['칸', '현우 미션칸 도착']]);
+  const far = applyCell(rollDice(place(ready(), 0, 8), face(1)).room);
+  assert.deepEqual(describe(far, applyCell(far)), [['쉬기', '현우 1턴 쉬기']]);
   const c = rollDice(place(ready(), 0, 10), face(1)).room;
   const rest = applyCell(c);
   assert.deepEqual(describe(c, rest), [['쉬기', '현우 1턴 쉬기']]);
@@ -104,7 +108,7 @@ test('끝까지 아무렇게나 해도 일마다 한 줄 이상 남고, 사진�
     go(beginGame(room));
     while (room.phase !== 'finished') {
       if (room.phase === 'waiting') go(rollDice(room).room);
-      else if (room.phase === 'moving') go(applyCell(room) === room ? nextTurn(room) : applyCell(room));
+      else if (room.phase === 'moving' || (room.phase === 'effect' && room.effect.path)) go(applyCell(room) === room ? nextTurn(room) : applyCell(room));
       else if (room.phase === 'cardReady') go(dealCards(room));
       else if (room.phase === 'cardPicking') go(pickCard(room, 1));
       else if (missionReady(room)) go(Math.random() < 0.3 ? redrawCard(room) : startMission(room, 0));

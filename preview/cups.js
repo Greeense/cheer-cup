@@ -2,9 +2,8 @@
 // 컵 8개의 모양·색·내용물을 바꿔 보고, 실제 보드판 위에서 어떻게 보이는지 확인한다. 여기서 고른 것은 저장하지 않는다.
 import * as THREE from 'three';
 import { createCupPawn } from '../src/scene/cup.js';
-import { buildBoard } from '../src/scene/board.js';
 import { crowdSize, crowding, slotOffsets } from '../src/scene/scene.js';
-import { addLights } from '../src/scene/light.js';
+import { addWarmLights, buildMeadow } from '../src/scene/meadow.js';
 import { TURN_RING } from '../src/scene/looks.js';
 import { CUP_COLORS, samplePlayers } from '../src/data/players.js';
 import { DRINKS } from '../src/data/drinks.js';
@@ -33,12 +32,12 @@ const resize = () => {
 resize();
 onStageResize(resize);
 
-addLights(scene);
+addWarmLights(scene);
 
 const load = (path) => fetch(new URL(path, import.meta.url)).then((r) => r.json());
 const [boardData, map] = await Promise.all([load('../src/data/board.json'), load('../src/data/maps/field.json')]);
 scene.background = new THREE.Color(map.sky);
-const board = buildBoard(map, boardData.cells, renderer);
+const board = buildMeadow(map, boardData.cells, renderer);
 scene.add(board.group);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#BFDDA8' }));
 floor.receiveShadow = true;
@@ -154,6 +153,7 @@ renderer.setAnimationLoop((time) => {
   timer.update(time);
   const dt = Math.min(timer.getDelta(), 0.1);
   const now = timer.getElapsed();
+  if (board.group.visible) board.update(now);
   pawns.forEach((p, i) => {
     p.root.visible = mode !== 'one' || i === chosen; // "하나 크게"는 고른 컵만
     p.blink(now);

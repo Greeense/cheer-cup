@@ -1,0 +1,59 @@
+/* 들판 길 맵 미리보기 화면 (게임과 따로). 게임처럼 1920×1080으로 그리고 창에 맞춰 늘리거나 줄인다. */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #c9d0dc;
+  color: #1f2430;
+  font-family: 'Jua', 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #ffffff;
+  transform-origin: center center;
+}
+.half { position: absolute; top: 0; width: 956px; height: 1080px; }
+#before { left: 0; }
+#after { right: 0; }
+.half.is-full { left: 0; width: 1920px; }
+.half.is-off { display: none; }
+.half canvas { display: block; width: 100%; height: 100%; }
+.half h2 {
+  position: absolute;
+  left: 32px;
+  top: 28px;
+  margin: 0;
+  padding: 12px 30px 14px;
+  border-radius: 24px;
+  background: #ffffff;
+  font-size: 44px;
+}
+#after h2 { background: #1f2430; color: #ffffff; }
+#loading {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #dce8f4;
+  font-size: 56px;
+}
+#loading[hidden] { display: none; }
+.bar { position: absolute; left: 0; right: 0; bottom: 36px; display: flex; justify-content: center; gap: 28px; }
+.group { display: flex; gap: 8px; padding: 10px; border-radius: 34px; background: #ffffff; box-shadow: 0 8px 24px rgba(31, 36, 48, 0.22); }
+button { font: inherit; color: inherit; border: none; cursor: pointer; touch-action: manipulation; }
+.group button { height: 92px; padding: 0 34px; border-radius: 26px; background: transparent; font-size: 38px; white-space: nowrap; }
+.group button[aria-pressed='true'] { background: #1f2430; color: #ffffff; }
+#walk { height: 112px; padding: 0 44px; border-radius: 34px; background: #d9411e; color: #ffffff; font-size: 42px; box-shadow: 0 8px 0 #9e2c12; }
+#walk:disabled { opacity: 0.55; cursor: default; }
+button:focus-visible { outline: 6px solid #3b6fe0; outline-offset: 3px; }

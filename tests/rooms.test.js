@@ -199,7 +199,7 @@ test('어느 순간에 껐다 켜도 이어진다: 매번 저장하고 불러오
     for (let step = 0; step < 5000 && roomStatus(room) !== 'done'; step++) {
       seen.add(room.phase);
       if (room.phase === 'waiting') room = rollDice(room).room;
-      else if (room.phase === 'moving') {
+      else if (room.phase === 'moving' || (room.phase === 'effect' && room.effect.path)) {
         const next = applyCell(room);
         room = next === room ? nextTurn(room) : next;
       } else if (room.phase === 'cardReady') room = dealCards(room);

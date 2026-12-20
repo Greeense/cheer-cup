@@ -11,6 +11,7 @@
 //   mission: startMission(60초 세기 시작) 또는 redrawCard(cardPicking으로 돌아가 다시 고르기)
 //            시작한 뒤에는 pauseMission(멈춤) · resumeMission(이어서 세기) · resetMission(처음 시간으로)
 //            시작했으면 60초가 남아 있어도 nextTurn으로 끝낼 수 있다
+//   effect: 앞으로·뒤로로 옮겨 갔으면 그 칸에도 applyCell (말이 선 칸의 일은 늘 한다). 더 할 일이 없으면 nextTurn
 //   mission·effect·moving(빈칸) ─nextTurn→ waiting (다음 사람)
 
 export const DICE_SIDES = 6;
@@ -18,6 +19,7 @@ export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
 export const MISSION_SECONDS = 60;
 export const CARD_CHOICES = 3; // 한 번에 펼치는 카드 수
+export const MAX_CELL_MOVES = 3; // 한 차례에 앞으로·뒤로칸이 말을 옮기는 횟수. 두 칸 사이를 끝없이 오가지 않게 한다
 export const CARD_TEXT_MAX = 40; // 방 만들기에서 고쳐 쓰는 카드 글의 길이
 
 // 카드에 나올 글. 방을 만들 때 고쳐 쓴 글(custom)이 있으면 그 글이고, 비었으면 원래 글(text)이다.
@@ -99,7 +101,7 @@ const noCard = {
   doerId: null, // 그 카드를 할 사람 (지명 카드면 지명된 사람)
   missionEndsAt: null, // 미션이 끝나는 시각. 세는 중이 아니면 null (새로고침해도 처음부터 다시 세지 않게 시각으로 둔다)
   missionPausedMs: null, // 멈춰 두었을 때 남은 시간(1000분의 1초). 멈춘 동안에는 missionEndsAt이 null이다
-  effect: null, // { kind: 'forward' | 'back' | 'rest', playerId, value, from?, to?, path? }
+  effect: null, // { kind: 'forward' | 'back' | 'rest', playerId, value, from?, to?, path?, moves? } (moves: 이번 차례에 칸이 말을 옮긴 횟수)
 };
 
 // 한 판 준비: 진행 순서를 랜덤으로 섞고, 모두 출발 칸에서 쉬는 턴 없이 시작한다.
@@ -186,15 +188,19 @@ export function rollDice(room, random = Math.random) {
 export const cardById = (room, id) => room.missionCards.find((c) => c.id === id) ?? null;
 
 // 도착한 칸의 효과. 미션칸이면 카드 뽑기를 기다리고, 앞으로·뒤로칸이면 그만큼 옮기고, 쉬기칸이면 쉬는 턴을 적는다.
-// 빈칸이면 받은 방을 그대로 돌려준다 (바로 다음 사람).
-// 주사위로 도착했을 때 한 번만 부른다 (효과로 옮겨간 칸의 효과는 다시 실행하지 않는다).
+// 더 할 일이 없으면(빈칸, 출발, 이미 여러 번 옮긴 뒤의 앞으로·뒤로칸) 받은 방을 그대로 돌려준다 (바로 다음 사람).
+// 주사위로 도착했을 때도, 앞으로·뒤로칸 때문에 옮겨 갔을 때도 부른다 (말이 선 칸의 일은 늘 한다).
 export function applyCell(room) {
-  if (room.phase !== 'moving') throw new Error('지금은 칸 효과를 쓸 수 없어요 (' + room.phase + ')');
+  const moved = room.phase === 'effect' && !!room.effect.path;
+  if (room.phase !== 'moving' && !moved) throw new Error('지금은 칸 효과를 쓸 수 없어요 (' + room.phase + ')');
   const me = currentPlayer(room);
   const cell = room.board[me.position];
   if (cell.type === 'mission') return { ...room, ...noCard, phase: 'cardReady' };
-  if (cell.type === 'forward') return moveBy(room, me.id, cell.value, 'forward');
-  if (cell.type === 'back') return moveBy(room, me.id, -cell.value, 'back');
+  if (cell.type === 'forward' || cell.type === 'back') {
+    const moves = moved ? (room.effect.moves ?? 1) : 0; // 2026-12-20 이전에 저장한 방에는 moves가 없다
+    if (moves >= MAX_CELL_MOVES) return room;
+    return moveBy(room, me.id, cell.type === 'back' ? -cell.value : cell.value, cell.type, moves + 1);
+  }
   if (cell.type === 'rest') {
     return {
       ...room,
@@ -207,7 +213,7 @@ export function applyCell(room) {
 }
 
 // 효과로 옮기기: 출발보다 뒤로, 골보다 앞으로는 가지 않는다. 앞으로 가다 골에 닿으면 바로 끝난다.
-function moveBy(room, id, steps, kind) {
+function moveBy(room, id, steps, kind, moves) {
   const from = playerById(room, id).position;
   const goal = goalIndex(room);
   const to = Math.min(goal, Math.max(0, from + steps));
@@ -219,7 +225,7 @@ function moveBy(room, id, steps, kind) {
     players: room.players.map((p) => (p.id === id ? { ...p, position: to } : p)),
     phase: finished ? 'finished' : 'effect',
     winnerId: finished ? id : null,
-    effect: { kind, playerId: id, value: Math.abs(steps), from, to, path },
+    effect: { kind, playerId: id, value: Math.abs(steps), from, to, path, moves },
   };
 }
 

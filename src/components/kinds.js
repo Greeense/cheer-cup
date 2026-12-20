@@ -2,7 +2,7 @@
 export const KINDS = {
   mission: { name: '미션', chipBg: '#DCE8FF', chipFg: '#1D3F99' },
   forward: { name: '보상', chipBg: '#DDF3E4', chipFg: '#17663A' },
-  back: { name: '벌칙', chipBg: '#FFE3D6', chipFg: '#9A3A10' },
+  back: { name: '뒤로', chipBg: '#FFE3D6', chipFg: '#9A3A10' },
   rest: { name: '쉬는 차례', chipBg: '#EEE3FA', chipFg: '#5B2E9E' },
 };
 export const chipStyle = (kind) => ({ background: KINDS[kind].chipBg, color: KINDS[kind].chipFg });

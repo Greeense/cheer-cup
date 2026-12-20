@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   createGame, rollDie, rollDice, nextTurn, currentPlayer, goalIndex,
-  applyCell, dealCards, pickCard, startMission, pauseMission, resumeMission, resetMission, missionPaused, missionReady, redrawCard, missionLeft, playerById, startGame, rankPlayers, upgradeRoom, CARD_TEXT_MAX,
+  applyCell, dealCards, pickCard, startMission, pauseMission, resumeMission, resetMission, missionPaused, missionReady, redrawCard, missionLeft, playerById, startGame, rankPlayers, upgradeRoom, CARD_TEXT_MAX, MAX_CELL_MOVES,
 } from '../src/game/game.js';
 
 const load = (name) => JSON.parse(readFileSync(new URL('../src/data/' + name, import.meta.url), 'utf8'));
@@ -21,7 +21,7 @@ test('보드는 27칸이고 칸 수가 기획과 같다', () => {
   assert.equal(board[26].type, 'goal');
   const values = (t) => board.filter((c) => c.type === t).map((c) => [c.index, c.value]);
   assert.deepEqual(values('forward'), [[3, 3], [9, 2], [15, 4], [22, 5]]);
-  assert.deepEqual(values('back'), [[5, 2], [14, 3], [23, 4]]);
+  assert.deepEqual(values('back'), [[5, 3], [14, 3], [23, 4]]);
   assert.deepEqual(values('rest'), [[11, 1], [20, 1]]);
 });
 
@@ -124,6 +124,16 @@ const game = (n = 4, more = {}) => createGame({ players: people(n), board, missi
 const put = (room, id, patch) => ({ ...room, players: room.players.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
 // 첫 사람이 v를 굴려 도착한 칸의 효과까지
 const land = (room, v) => applyCell(rollDice(room, always(v)).room);
+// 말이 선 칸의 일을 더 할 것이 없을 때까지 이어서 한다 (화면의 arrive와 같은 흐름)
+const settle = (room) => {
+  while (room.phase === 'moving' || (room.phase === 'effect' && room.effect.path)) {
+    const next = applyCell(room);
+    if (next === room) break;
+    room = next;
+  }
+  return room;
+};
+const road = (...cells) => ({ board: [{ type: 'start' }, ...cells.map(([type, value]) => ({ type, value })), { type: 'goal' }] });
 
 test('카드 파일: 모두 50장. 이야기 30장(지명 10), 행동 20장(지명 7)', () => {
   const count = (act, named) => missions.filter((c) => !!c.act === act && !!c.named === named).length;
@@ -156,14 +166,52 @@ test('미션칸에 서면 카드 뽑기를 기다리고, 뽑기 전에는 차례
   assert.throws(() => dealCards(dealt));
 });
 
-test('앞으로칸: 그만큼 옮기고, 옮겨간 칸의 효과는 다시 실행하지 않는다', () => {
+test('앞으로칸: 그만큼 옮기고, 옮겨 간 미션칸에서 카드를 뽑는다', () => {
   const room = land(game(), 3); // 3번 칸: 앞으로 3 → 6번(미션칸)
   assert.equal(room.phase, 'effect');
-  assert.deepEqual(room.effect, { kind: 'forward', playerId: 'p1', value: 3, from: 3, to: 6, path: [4, 5, 6] });
+  assert.deepEqual(room.effect, { kind: 'forward', playerId: 'p1', value: 3, from: 3, to: 6, path: [4, 5, 6], moves: 1 });
   assert.equal(room.players[0].position, 6);
-  const next = nextTurn(room);
+  const there = applyCell(room);
+  assert.deepEqual([there.phase, there.effect, currentPlayer(there).id], ['cardReady', null, 'p1']);
+  const next = nextTurn(startMission(pickCard(dealCards(there), 0), 0));
   assert.equal(currentPlayer(next).id, 'p2');
-  assert.equal(next.effect, null);
+});
+
+test('옮겨 간 칸의 일도 이어서 한다: 쉬기, 또 앞으로, 빈칸, 골', () => {
+  const rest = settle(land(put(game(), 'p1', { position: 8 }), 1)); // 9번 앞으로 2 → 11번 쉬기
+  assert.deepEqual(rest.effect, { kind: 'rest', playerId: 'p1', value: 1 });
+  assert.deepEqual([rest.players[0].position, rest.players[0].skipTurns], [11, 1]);
+  assert.throws(() => applyCell(rest), '쉬기는 한 번만 적는다');
+  assert.equal(currentPlayer(nextTurn(rest)).id, 'p2');
+
+  // 뒤로 밀려서 앞으로칸에 서면 또 앞으로 간다 (2026-12-20 이전에 만든 방의 5번 칸)
+  const old = game(2, { board: board.map((c) => (c.index === 5 ? { ...c, value: 2 } : c)) });
+  const back = land(old, 5);
+  assert.deepEqual([back.effect.kind, back.effect.to, back.effect.moves], ['back', 3, 1]);
+  const ahead = applyCell(back);
+  assert.deepEqual([ahead.effect.kind, ahead.effect.from, ahead.effect.to, ahead.effect.moves], ['forward', 3, 6, 2]);
+  assert.equal(applyCell(ahead).phase, 'cardReady');
+
+  const blank = land(game(2, road(['forward', 1], ['blank'], ['mission'])), 1);
+  assert.equal(applyCell(blank), blank, '빈칸이면 더 할 일이 없다');
+  const won = settle(land(game(2, road(['forward', 1], ['forward', 1])), 1));
+  assert.deepEqual([won.phase, won.winnerId], ['finished', 'p1']);
+});
+
+test('두 칸 사이를 끝없이 오가지 않는다', () => {
+  let room = land(game(2, road(['forward', 1], ['back', 1], ['mission'])), 1);
+  for (let k = 1; k < MAX_CELL_MOVES; k++) room = applyCell(room);
+  assert.equal(room.effect.moves, MAX_CELL_MOVES);
+  assert.equal(applyCell(room), room);
+  const next = nextTurn(room);
+  assert.deepEqual([currentPlayer(next).id, next.effect], ['p2', null]);
+});
+
+test('지금 보드에서는 앞으로·뒤로칸에서 한 번 옮기면 미션칸, 쉬기칸, 골에 선다', () => {
+  for (const c of board.filter((x) => x.type === 'forward' || x.type === 'back')) {
+    const room = applyCell({ ...put(game(), 'p1', { position: c.index }), phase: 'moving' });
+    assert.ok(['mission', 'rest', 'goal'].includes(board[room.players[0].position].type), c.index + '번 칸');
+  }
 });
 
 test('앞으로 효과로 골에 닿으면 골에서 멈추고 바로 끝난다', () => {
@@ -281,17 +329,17 @@ test('지명 미션은 지명된 번호의 참가자가 한다', () => {
   assert.throws(() => pickCard(named, 3));
 });
 
-test('뒤로칸: 저절로 그만큼 뒤로 가고, 옮겨간 칸의 효과는 다시 실행하지 않는다', () => {
-  const room = land(game(), 5); // 5번 칸: 뒤로 2 → 3번(앞으로칸)
+test('뒤로칸: 저절로 그만큼 뒤로 가고, 옮겨 간 미션칸에서 카드를 뽑는다', () => {
+  const room = land(game(), 5); // 5번 칸: 뒤로 3 → 2번(미션칸)
   assert.equal(room.phase, 'effect');
-  assert.deepEqual(room.effect, { kind: 'back', playerId: 'p1', value: 2, from: 5, to: 3, path: [4, 3] });
-  assert.equal(room.players[0].position, 3);
-  const next = nextTurn(room);
-  assert.equal(currentPlayer(next).id, 'p2');
-  assert.equal(next.players[0].position, 3);
+  assert.deepEqual(room.effect, { kind: 'back', playerId: 'p1', value: 3, from: 5, to: 2, path: [4, 3, 2], moves: 1 });
+  assert.equal(room.players[0].position, 2);
+  assert.equal(applyCell(room).phase, 'cardReady');
   // 출발보다 뒤로는 가지 않는다
   const short = game(2, { board: [{ type: 'start' }, { type: 'back', value: 3 }, { type: 'goal' }] });
-  assert.deepEqual(land(short, 1).effect.path, [0]);
+  const home = land(short, 1);
+  assert.deepEqual(home.effect.path, [0]);
+  assert.equal(applyCell(home), home, '출발 칸에서는 할 일이 없다');
 });
 
 test('쉬기칸: 다음 차례를 저절로 건너뛰고, 건너뛴 사람을 알려 준다', () => {
@@ -338,13 +386,15 @@ test('벌칙카드가 있던 때 저장한 방도 새 칸으로 이어서 할 �
   for (const patch of [{ phase: 'cardReady' }, { phase: 'cardPicking', cardChoices: [1, 2, 3] }, { phase: 'effect', effect: { kind: 'act', playerId: 'p1', value: 0 } }]) {
     const room = up({ ...patch, players: at5, cardKind: 'penalty' });
     assert.deepEqual([room.phase, room.effect, room.cardChoices], ['moving', null, []]);
-    assert.equal(applyCell(room).effect.to, 3);
+    assert.equal(applyCell(room).effect.to, 2);
   }
-  // 뒤로·쉬기 카드가 이미 적용됐으면 그것만 보여 주고 넘어간다
+  // 뒤로·쉬기 카드가 이미 적용됐으면 그것을 보여 준 뒤, 옮겨 간 칸의 일을 이어서 한다
   const effect = { kind: 'back', playerId: 'p1', value: 2, from: 5, to: 3, path: [4, 3] };
   const shown = up({ phase: 'effect', cardKind: 'penalty', effect, drawnCard: { id: 1 }, doerId: 'p1' });
   assert.deepEqual([shown.phase, shown.effect, shown.drawnCard], ['effect', effect, null]);
   assert.equal(currentPlayer(nextTurn(shown)).id, 'p2');
+  const ahead = applyCell({ ...shown, players: put(now, 'p1', { position: 3 }).players });
+  assert.deepEqual([ahead.effect.kind, ahead.effect.to, ahead.effect.moves], ['forward', 6, 2]);
 });
 
 test('카드까지 넣어 처음부터 끝까지: 언젠가 누가 골에 간다', () => {
@@ -353,7 +403,7 @@ test('카드까지 넣어 처음부터 끝까지: 언젠가 누가 골에 간다
     let turns = 0;
     while (room.phase !== 'finished' && turns < 2000) {
       room = rollDice(room).room;
-      if (room.phase === 'moving') room = applyCell(room);
+      room = settle(room);
       if (room.phase === 'cardReady') room = pickCard(dealCards(room), turns % 3);
       if (room.phase === 'mission') room = startMission(room, 0);
       if (room.phase !== 'finished') room = nextTurn(room);

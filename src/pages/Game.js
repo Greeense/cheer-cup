@@ -133,13 +133,13 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     return arrive(r.room);
   };
 
-  // 도착한 칸의 효과
+  // 도착한 칸의 효과. 주사위로 왔을 때도, 앞으로·뒤로칸 때문에 옮겨 왔을 때도 부른다
   const arrive = async (there) => {
     setRoom(there);
     setLive({});
     await pause(ARRIVE_MS);
     const next = applyCell(there);
-    if (next === there) return endTurn(there); // 빈칸
+    if (next === there) return endTurn(there); // 빈칸처럼 더 할 일이 없는 칸
     keep(next);
     if (next.effect) return playEffect(next);
     setRoom(next);
@@ -188,7 +188,8 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     setBusy(false);
   };
 
-  // 효과 보여 주기: 팝업을 잠깐 보여 준 뒤 → (앞으로·뒤로면) 말 이동 → 다음 사람. 누르는 것 없이 저절로 넘어간다.
+  // 효과 보여 주기: 팝업을 잠깐 보여 준 뒤 → 앞으로·뒤로면 말을 옮기고 선 칸의 일을 이어서 하고, 쉬기면 다음 사람.
+  // 누르는 것 없이 저절로 넘어간다.
   const playEffect = async (next) => {
     const e = next.effect;
     // 규칙에서는 이미 옮겼지만, 순서 목록은 말이 움직일 때 바뀌게 지금 자리를 붙잡아 둔다
@@ -201,8 +202,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     setNotice(null);
     if (e.path?.length) {
       await walk(e.playerId, e.path);
-      if (next.phase === 'finished') return finish(next);
-      await pause(ARRIVE_MS);
+      return next.phase === 'finished' ? finish(next) : arrive(next);
     }
     return endTurn(next);
   };

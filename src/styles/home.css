@@ -158,6 +158,12 @@
   background: var(--red);
   color: #ffffff;
 }
+.rules-turn p {
+  margin: 24px 0 0;
+  font-size: 34px;
+  line-height: 1.4;
+  word-break: keep-all;
+}
 .rules-kinds ul {
   gap: 14px;
 }

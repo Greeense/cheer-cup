@@ -28,6 +28,7 @@ export function RulesPopup({ cells, onClose }) {
           <section className="rules-turn">
             <h3>한 차례</h3>
             <ol>${STEPS.map((text, i) => html`<li key=${text}><i>${i + 1}</i>${text}</li>`)}</ol>
+            <p>옮겨 간 칸의 일도 이어서 해요.</p>
           </section>
           <section className="rules-kinds">
             <h3>칸 종류</h3>

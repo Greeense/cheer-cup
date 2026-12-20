@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>들판 길 맵 미리보기 · Cheer Cup!</title>
+  <link rel="stylesheet" href="map.css">
+  <script type="importmap">
+    { "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <div id="stage">
+    <div class="half" id="before"><canvas aria-label="예전 맵"></canvas><h2>예전 맵</h2></div>
+    <div class="half" id="after"><canvas aria-label="지금 맵"></canvas><h2>지금 맵</h2></div>
+    <p id="loading">맵을 만드는 중…</p>
+    <div class="bar">
+      <div class="group" id="shows" role="group" aria-label="볼 맵"></div>
+      <div class="group" id="views" role="group" aria-label="보는 거리"></div>
+      <button type="button" id="walk">말 움직이기</button>
+    </div>
+  </div>
+  <script type="module" src="map.js"></script>
+</body>
+</html>

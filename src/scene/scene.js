@@ -1,9 +1,8 @@
 // 게임 화면의 3D 장면 (보드판, 말, 카메라).
 // 규칙은 모른다. game.js가 정한 결과(말 위치, 차례)를 받아서 그리기만 한다.
 import * as THREE from 'three';
-import { buildBoard } from './board.js';
 import { createCupPawn, CUP_MEDAL_RADIUS } from './cup.js';
-import { addLights } from './light.js';
+import { addWarmLights, buildMeadow, MIST } from './meadow.js';
 import { TURN_RING } from './looks.js';
 
 const STEP_TIME = 0.4; // 한 칸 점프 시간 (초)
@@ -42,19 +41,20 @@ export class BoardScene {
     this.map = map;
     this.quality = quality;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setClearColor(map.sky);
+    this.renderer.setClearColor(MIST);
     this.renderer.shadowMap.enabled = quality !== 'low';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(map.sky);
-    this.scene.fog = new THREE.Fog(map.sky, 45, 110);
+    this.scene.background = new THREE.Color(MIST);
+    this.scene.fog = new THREE.Fog(MIST, 34, 78);
     this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.5, 300);
 
-    addLights(this.scene, { quality });
+    addWarmLights(this.scene, { quality });
 
-    this.board = buildBoard(map, board, this.renderer);
+    this.board = buildMeadow(map, board, this.renderer, { quality });
     this.scene.add(this.board.group);
+    this.still = matchMedia('(prefers-reduced-motion: reduce)').matches; // 움직임을 줄여 달라고 한 기기에서는 바람과 물결을 멈춘다
 
     // 지금 차례 표시: 말 발밑의 빨간 고리
     this.ring = new THREE.Mesh(
@@ -248,6 +248,7 @@ export class BoardScene {
     this.timer.update(time);
     const dt = Math.min(this.timer.getDelta(), 0.1);
     const now = this.timer.getElapsed();
+    if (!this.still) this.board.update(now);
 
     // 같은 칸에 말이 많을수록 조금 작게 (부드럽게 바뀜)
     const grow = 1 - Math.exp(-dt * 10);
