@@ -223,7 +223,9 @@ TypeScript와 JSX는 쓰지 않아요. 둘 다 브라우저가 바로 읽지 못
 
 ### 글꼴
 
-글꼴 파일은 따로 넣지 않았어요. 컴퓨터에 깔린 글꼴을 `Jua` → `Noto Sans KR` → 맑은 고딕 순서로 찾아 써요. 둘 다 없는 윈도우 컴퓨터에서는 맑은 고딕으로 보여요.
+둥근 글꼴 [주아(Jua)](https://fonts.google.com/specimen/Jua)를 `vendor/jua/`에 넣어 두었어요. 그래서 어느 기기에서 열어도, 인터넷이 없어도 같은 글씨로 보여요. 누구나 무료로 쓸 수 있는 사용 허가(SIL Open Font License 1.1)이고, 허가 원문도 같이 두었어요.
+
+글자 모양은 그대로이고, 파일 크기를 줄이고(2.1MB → 0.4MB) 글자가 버튼 가운데에 오도록 줄 높이 값만 맞췄어요. 주아에 없는 기호(→, · 등)는 컴퓨터에 깔린 `Noto Sans KR`이나 맑은 고딕으로 나와요.
 
 ### 개발할 때만 쓰는 도구 (게임에는 안 들어가요)
 
@@ -248,14 +250,14 @@ cheer-cup/
     system/CHANGES.md  시스템 변경 기록: 규칙과 기능이 언제, 무엇이, 왜 바뀌었는지
     play/              게임에서 받은 게임 기록 파일 (참가자 이름이 있어서 GitHub에는 안 올림)
   index.html           첫 페이지. vendor의 React·Three.js와 src/main.js를 불러옴
-  vendor/              React, ReactDOM, htm, Three.js 파일 (인터넷 없이도 동작)
+  vendor/              React, ReactDOM, htm, Three.js, 주아 글꼴 파일 (인터넷 없이도 동작)
   src/
     main.js            화면 시작점 (화면 바꾸기: 홈 → 방 만들기 → 대기실 → 게임 → 결과, 바뀔 때마다 저장)
     stage.js           1920×1080 화면을 창 크기에 맞춰 통째로 늘리고 줄임
     lib.js             React·htm을 한곳에서 꺼내 쓰기
     photo.js           참가자 사진을 200×200으로 줄이기
     saveFile.js        글을 파일로 받기 (게임 기록)
-    styles/            base.css(색·글꼴·화면 틀·버튼), game.css(게임 화면),
+    styles/            font.css(글꼴 불러오기), base.css(색·화면 틀·버튼), game.css(게임 화면),
                        popup.css(주사위 창·미션·효과·골인), cards.css(카드 뽑기),
                        home.css(홈), lobby.css(저장된 방), create.css(방 만들기),
                        waiting.css(대기실), result.css(결과)

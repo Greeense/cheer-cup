@@ -19,6 +19,7 @@ import { Game } from './pages/Game.js';
 import { Result } from './pages/Result.js';
 import { samplePlayers } from './data/players.js';
 import { MAPS } from './data/maps.js';
+import { fontReady } from './scene/looks.js';
 
 const params = new URLSearchParams(location.search);
 const quality = params.get('quality') === 'low' ? 'low' : 'high';
@@ -175,7 +176,7 @@ mountStage(stage);
 if (!hasWebGL()) {
   showError(stage, '이 브라우저는 3D 그림(WebGL)을 그릴 수 없어요. 최신 크롬·엣지·사파리로 열어 주세요.');
 } else {
-  loadData()
-    .then((data) => ReactDOM.createRoot(stage).render(html`<${App} ...${data} />`))
+  Promise.all([loadData(), fontReady()])
+    .then(([data]) => ReactDOM.createRoot(stage).render(html`<${App} ...${data} />`))
     .catch((e) => showError(stage, '게임 파일을 불러오지 못했어요: ' + e.message));
 }

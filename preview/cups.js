@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createCupPawn } from '../src/scene/cup.js';
 import { crowdSize, crowding, slotOffsets } from '../src/scene/scene.js';
 import { addWarmLights, buildMeadow } from '../src/scene/meadow.js';
-import { TURN_RING } from '../src/scene/looks.js';
+import { fontReady, TURN_RING } from '../src/scene/looks.js';
 import { CUP_COLORS, samplePlayers } from '../src/data/players.js';
 import { DRINKS } from '../src/data/drinks.js';
 import { mountStage, onStageResize, pixelRatio, STAGE_W, STAGE_H } from '../src/stage.js';
@@ -36,6 +36,7 @@ addWarmLights(scene);
 
 const load = (path) => fetch(new URL(path, import.meta.url)).then((r) => r.json());
 const [boardData, map] = await Promise.all([load('../src/data/board.json'), load('../src/data/maps/field.json')]);
+await fontReady();
 scene.background = new THREE.Color(map.sky);
 const board = buildMeadow(map, boardData.cells, renderer);
 scene.add(board.group);

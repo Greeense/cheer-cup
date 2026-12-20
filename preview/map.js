@@ -6,6 +6,7 @@ import { samplePlayers } from '../src/data/players.js';
 import { mountStage, onStageResize, pixelRatio } from '../src/stage.js';
 import { buildBoard } from '../src/scene/board.js';
 import { addLights } from '../src/scene/light.js';
+import { fontReady } from '../src/scene/looks.js';
 
 const quality = new URLSearchParams(location.search).get('quality') === 'low' ? 'low' : 'high';
 const $ = (id) => document.getElementById(id);
@@ -31,7 +32,7 @@ class OldScene extends BoardScene {
 mountStage($('stage'));
 const load = (path) => fetch(new URL(path, import.meta.url)).then((r) => r.json());
 const [board, map] = await Promise.all([load('../src/data/board.json'), load('../src/data/maps/field.json')]);
-await document.fonts?.ready;
+await fontReady();
 
 const START = [1, 7, 12, 18]; // 말 4개가 처음 서 있는 칸
 const people = samplePlayers(4).map((p, i) => ({ ...p, position: START[i] }));

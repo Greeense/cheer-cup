@@ -2,6 +2,11 @@
 
 export const FONT = '"Jua", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
 
+// 칸과 메달의 글씨는 그림으로 한 번만 그리므로, 글꼴을 다 불러온 뒤에 장면을 만든다.
+// 글꼴을 못 불러와도 3초 뒤에는 컴퓨터에 깔린 글꼴로 시작한다.
+export const fontReady = () =>
+  Promise.race([document.fonts.load('64px Jua', '가').catch(() => {}), new Promise((resolve) => setTimeout(resolve, 3000))]);
+
 // 칸 종류별 색: bg 윗면, bd 테두리, fg 글자, num 번호, side 옆면
 export const CELL_LOOK = {
   start: { bg: '#1F2430', bd: '#3A4358', fg: '#FFFFFF', num: '#C9D0DC', side: '#0C0F16' },
