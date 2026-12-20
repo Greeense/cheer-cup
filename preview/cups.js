@@ -162,7 +162,7 @@ renderer.setAnimationLoop((time) => {
       p.jumping.t += dt / 0.5;
       p.jump(p.jumping.t);
       if (p.jumping.t >= 1.25) p.jumping = null;
-    } else p.raiseArms(0.06 * Math.sin(now * 2 + i));
+    } else p.raiseArms(0.03 + 0.03 * Math.sin(now * 2 + i));
   });
   const sel = pawns[chosen].root;
   ring.position.copy(sel.position).setY(sel.position.y + 0.012);

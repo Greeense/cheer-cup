@@ -64,7 +64,7 @@ export class CupView {
     if (pawn) {
       const t = (now - this.hopAt) / HOP;
       if (t < 1.3) pawn.jump(t, 0.55);
-      else pawn.raiseArms(0.1 + 0.1 * Math.sin(now * 2.4));
+      else pawn.raiseArms(0.03 + 0.03 * Math.sin(now * 2.4));
       pawn.root.rotation.y = -0.3 * Math.sin(now * 0.9); // 손잡이와 옆모습이 보이게 천천히 돌아본다
       pawn.blink(now);
       pawn.medal.rotation.set(0, 0, 0);
@@ -98,14 +98,13 @@ export function cupPicture({ color, base, drink }) {
       const scene = new THREE.Scene();
       addLights(scene, { quality: 'low' });
       const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 60);
-      place(camera, { target: 0.94, dist: 4.1, elev: 30 });
+      place(camera, { target: 1, dist: 4.15, elev: 30 });
       studio = { renderer, scene, camera };
     }
     const { renderer, scene, camera } = studio;
     const pawn = createCupPawn({ name: ' ', color, base, drink }, renderer);
     pawn.medal.visible = false;
     pawn.root.rotation.y = -0.25;
-    pawn.raiseArms(0.15);
     scene.add(pawn.root);
     renderer.render(scene, camera);
     pictures.set(key, renderer.domElement.toDataURL());

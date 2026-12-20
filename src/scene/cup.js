@@ -7,12 +7,12 @@ import { medalTexture } from './textures.js';
 
 export const CUP_RADIUS = 0.56; // 컵 가장 넓은 곳의 반지름
 export const CUP_MEDAL_RADIUS = 0.38;
-export const CUP_MEDAL_HEIGHT = 2.42; // 메달 가운데 높이 (컵 머리 위에 떠 있음)
+export const CUP_MEDAL_HEIGHT = 2.48; // 메달 가운데 높이 (컵 머리 위에 떠 있음)
 const MEDAL_DROP = 0.36; // 한 칸에 여럿이 모이면 메달을 이만큼까지 낮춘다 (뒷줄 컵의 얼굴을 덜 가리게)
 const MEDAL_GROW = 0.4; // 맵 전체보기처럼 멀리서 볼 때 메달을 이만큼까지 더 키운다
 const HANDLE_TURN = 1.15; // 붐비면 손잡이를 뒤로 돌린다 (옆 컵을 뚫고 나오지 않게)
 
-const CUP_BOTTOM = 0.6; // 컵 바닥 높이
+const CUP_BOTTOM = 0.66; // 컵 바닥 높이
 const CUP_HEIGHT = 0.76;
 const CURVE = 0.42; // 바닥에서 이 높이까지 둥글고, 그 위는 곧다
 const FILL = 0.66; // 내용물이 차 있는 높이 (컵 바닥부터)
@@ -65,6 +65,25 @@ function merge(parts) {
 const sphere = (r, seg = 20) => new THREE.SphereGeometry(r, seg, Math.round(seg * 0.7));
 const disc = (r, seg = 36, start = 0, len = Math.PI * 2) => new THREE.CircleGeometry(r, seg, start, len).rotateX(-Math.PI / 2);
 const tint = (color, to, amount) => new THREE.Color(color).lerp(new THREE.Color(to), amount);
+const bend = (points) => new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+
+// 점들을 부드럽게 잇는 팔다리. thick(t)는 그 자리의 굵기(반지름). t: 0 몸통 쪽 ~ 1 끝
+function limb(points, thick, color, seg = 14, round = 16) {
+  const curve = bend(points);
+  const geo = new THREE.TubeGeometry(curve, seg, 1, round, false);
+  const p = geo.attributes.position;
+  const c = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) {
+    curve.getPointAt(i / seg, c);
+    for (let j = 0; j <= round; j++) {
+      const k = i * (round + 1) + j;
+      v.fromBufferAttribute(p, k).sub(c).multiplyScalar(thick(i / seg)).add(c);
+      p.setXYZ(k, v.x, v.y, v.z);
+    }
+  }
+  return [part(geo, color), ...[0, 1].map((t) => part(sphere(thick(t), 16), color, { at: curve.getPointAt(t).toArray() }))];
+}
 
 // 컵 벽에 붙는 것(눈, 볼, 입)의 자리. a: 정면에서 옆으로 돌아간 각도, h: 컵 바닥부터의 높이
 function onWall(a, h, out = 0) {
@@ -124,21 +143,67 @@ function eyeParts() {
   return list;
 }
 
+// 몸통은 아래가 통통한 물방울 모양, 다리는 허벅지에서 발목으로 가늘어지고 무릎이 살짝 휜다
 function bodyParts(color, base) {
-  const list = [part(new THREE.CapsuleGeometry(0.27, 0.16, 8, 28), color, { at: [0, 0.46, 0] })];
+  const side = bend([[0.001, 0.265, 0], [0.12, 0.28, 0], [0.208, 0.345, 0], [0.228, 0.43, 0], [0.196, 0.54, 0], [0.172, 0.65, 0], [0.165, 0.78, 0]]);
+  const torso = side.getSpacedPoints(26).map((p) => new THREE.Vector2(Math.max(0.001, p.x), p.y));
+  const list = [part(new THREE.LatheGeometry(torso, 32), color)];
   for (const s of [-1, 1]) {
-    list.push(part(new THREE.CapsuleGeometry(0.105, 0.2, 6, 16), color, { at: [s * 0.165, 0.2, 0], rot: [0, 0, s * 0.16] }));
-    list.push(part(sphere(1, 18), base, { at: [s * 0.2, 0.07, 0.045], scale: [0.135, 0.075, 0.18] }));
+    list.push(...limb([[s * 0.095, 0.4, 0], [s * 0.135, 0.28, 0.03], [s * 0.15, 0.17, 0.02], [s * 0.155, 0.085, -0.015]], (t) => 0.115 - 0.045 * Math.min(1, t * 1.2), color));
+    list.push(part(footGeometry(), base, { at: [s * 0.175, 0, 0.035], rot: [0, s * 0.42, 0] }));
   }
   return list;
 }
 
-// 팔: 어깨가 원점. 오른쪽(+x)으로 뻗은 모양
-function armParts(color) {
-  return [
-    part(new THREE.CapsuleGeometry(0.078, 0.24, 6, 14), color, { at: [0.17, 0, 0], rot: [0, 0, Math.PI / 2] }),
-    part(sphere(0.105, 16), color, { at: [0.33, 0, 0] }),
-  ];
+// 발: 바닥은 납작하고, 뒤꿈치는 좁고, 앞코는 넓고 둥글다 (앞이 +z)
+function footGeometry() {
+  const geo = sphere(1, 26);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+    const wide = 0.1 + 0.028 * z; // 앞으로 갈수록 넓게
+    const tall = 0.1 - 0.012 * z;
+    p.setXYZ(i, x * wide, 0.052 + (y > 0 ? y * tall : Math.max(y, -0.62) * 0.084), z * 0.175);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 팔: 어깨가 원점이고 아래(-y)로 뻗은 모양. 팔꿈치(ELBOW)를 뼈 두 개로 반씩 나눠 접어서, 많이 접어도 찌그러지지 않는다.
+const ELBOW = 0.27;
+const WRIST = 0.43;
+const JOINTS = [ELBOW - 0.035, ELBOW + 0.035]; // 나눠 접는 두 자리
+function armGeometry(color, s) {
+  const thick = (t) => 0.076 - 0.016 * Math.sin((Math.min(1, t * 1.15) * Math.PI) / 2);
+  const geo = merge([
+    ...limb([[0, 0, 0], [0, -ELBOW, 0], [0, -WRIST, 0]], thick, color, 24),
+    // 벙어리장갑 같은 손: 손바닥과 손가락이 이어진 둥근 덩어리 + 앞을 보는 엄지
+    part(sphere(1, 20), color, { at: [0, -WRIST - 0.05, 0.008], scale: [0.09, 0.108, 0.078] }),
+    part(new THREE.CapsuleGeometry(0.037, 0.065, 6, 14), color, { at: [-s * 0.062, -WRIST - 0.04, 0.062], rot: [-0.55, 0, -s * 0.6] }),
+  ]);
+  const p = geo.attributes.position;
+  const bones = [];
+  const pull = [];
+  for (let i = 0; i < p.count; i++) {
+    const [a, b] = JOINTS.map((y) => THREE.MathUtils.smoothstep(-p.getY(i), y - 0.06, y + 0.06));
+    bones.push(0, 1, 2, 0); // 윗팔, 팔꿈치, 아랫팔
+    pull.push(1 - a, a - b, b, 0);
+  }
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(bones, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(pull, 4));
+  return geo;
+}
+
+// 팔 자세: 오른쪽(+x) 팔의 윗팔·아랫팔이 뻗는 방향과, 팔을 축으로 돌린 각도. 왼쪽은 좌우만 뒤집는다.
+const ARMS_HIPS = [[0.92, -0.38, -0.08], [-0.74, -0.36, 0.5], 0]; // 평소: 양손을 허리에 얹음
+const ARMS_UP = [[0.93, 0.1, 0.35], [0.68, 0.68, 0.28], 0.75]; // 번쩍. 엄지가 머리 쪽을 본다
+const DOWN = new THREE.Vector3(0, -1, 0);
+function armTurns([upper, lower, twist], s) {
+  const roll = new THREE.Quaternion().setFromAxisAngle(DOWN, -s * twist);
+  const aim = ([x, y, z]) => new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(x * s, y, z).normalize()).multiply(roll);
+  const shoulder = aim(upper);
+  const half = new THREE.Quaternion().slerp(shoulder.clone().invert().multiply(aim(lower)), 0.5);
+  return [shoulder, half, half];
 }
 
 // 짤주머니로 짠 것 같은 크림: 위로 갈수록 좁아지고, 골이 비틀려 올라간다
@@ -283,17 +348,24 @@ export function createCupPawn(player, renderer, quality = 'high') {
   eyes.add(eyeMesh);
   hop.add(eyes);
 
-  // 팔 두 개: 어깨에서 돌린다
+  // 팔 두 개: 어깨와 팔꿈치에서 돌린다
   const arms = [1, -1].map((s) => {
-    const arm = mesh(merge(armParts(player.color)));
-    const shoulder = new THREE.Group();
-    shoulder.position.set(s * 0.22, 0.52, 0.02);
-    shoulder.rotation.y = s > 0 ? 0 : Math.PI;
-    shoulder.add(arm);
-    hop.add(shoulder);
-    return arm;
+    const arm = new THREE.SkinnedMesh(own(armGeometry(player.color, s)), mat);
+    arm.castShadow = true;
+    arm.frustumCulled = false; // 팔을 들면 처음 잰 크기를 벗어난다
+    arm.position.set(s * 0.155, 0.61, 0.02);
+    const bones = [new THREE.Bone(), new THREE.Bone(), new THREE.Bone()];
+    bones[1].position.y = -JOINTS[0];
+    bones[2].position.y = JOINTS[0] - JOINTS[1];
+    bones[0].add(bones[1].add(bones[2]));
+    bones[0].updateMatrixWorld(true); // 뼈대가 곧게 뻗은 처음 자리를 기억하게
+    arm.bind(own(new THREE.Skeleton(bones)), new THREE.Matrix4());
+    arm.add(bones[0]);
+    hop.add(arm);
+    return { bones, rest: armTurns(ARMS_HIPS, s), up: armTurns(ARMS_UP, s) };
   });
-  const raiseArms = (a) => arms.forEach((arm) => (arm.rotation.z = -0.22 + a * 1.15)); // a: 0 내림 ~ 1 번쩍
+  // a: 0 허리에 손 ~ 1 번쩍
+  const raiseArms = (a) => arms.forEach(({ bones, rest, up }) => bones.forEach((bone, i) => bone.quaternion.slerpQuaternions(rest[i], up[i], a)));
   raiseArms(0);
   // 가끔 눈을 깜빡인다. now: 장면이 시작한 뒤 흐른 시간(초)
   let nextBlink = null;
