@@ -2,10 +2,12 @@
 // 서버가 없어서 logs/ 폴더에 바로 쓰지는 못한다. 저장된 방 화면의 "게임 기록 받기"로 글 파일(.txt)을 받아 logs/play/에 넣는다.
 // 무슨 일이 있었는지는 방의 앞뒤 상태만 보고 안다(describe). 그래서 game.js와 화면 코드는 기록을 몰라도 된다.
 import { currentPlayer, goalIndex, missionLeft, missionPaused, missionReady, playerById, rankPlayers } from './game.js';
+import { MAPS } from '../data/maps.js';
 
 const LOG = 'board-talk:log';
 export const MAX_LINES = 2000; // 넘으면 오래된 것부터 버린다 (8명이 한 판 하면 많아야 몇백 줄)
 
+const mapName = (id) => MAPS.find((m) => m.id === id)?.name ?? id;
 const cellName = (room, i) => (i === 0 ? '출발' : i === goalIndex(room) ? '골' : i + '번 칸');
 // 미션 시간 버튼 가운데 무엇을 눌렀는지. 남은 초는 멈춰 둔 쪽의 방에서 읽는다
 function timerStep(before, room) {
@@ -22,7 +24,7 @@ export function describe(before, room) {
   const me = currentPlayer(room).name;
   const order = room.order.map(name).join(' → ');
   if (!room.started) {
-    if (!before) return [['방', '"' + room.title + '" 만듦 (' + room.players.length + '명, 맵 ' + room.mapId + ')'], ['순서', order]];
+    if (!before) return [['방', '"' + room.title + '" 만듦 (' + room.players.length + '명, 맵 ' + mapName(room.mapId) + ')'], ['순서', order]];
     return [['순서', (before.phase === 'finished' ? '한 판 더. ' : '다시 섞음. ') + order]];
   }
   if (!before?.started) return [['시작', '게임 시작. 첫 차례: ' + me]];

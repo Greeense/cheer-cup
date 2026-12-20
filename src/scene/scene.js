@@ -2,11 +2,15 @@
 // 규칙은 모른다. game.js가 정한 결과(말 위치, 차례)를 받아서 그리기만 한다.
 import * as THREE from 'three';
 import { createCupPawn, CUP_MEDAL_RADIUS } from './cup.js';
-import { addWarmLights, buildMeadow, MIST } from './meadow.js';
+import { addWarmLights } from './mapkit.js';
+import { WORLDS } from './worlds.js';
 import { TURN_RING } from './looks.js';
 
 const STEP_TIME = 0.4; // 한 칸 점프 시간 (초)
 const HOP_HEIGHT = 0.9;
+const RUN_SPEED = 6.6; // 달릴 때 1초에 가는 거리
+const STRIDE = 3.4; // 달린 거리만큼 다리를 젓는 정도 (두 걸음에 2π)
+const PUFFS = 24; // 발밑 먼지 개수
 const FOLLOW = { dist: 15, elev: THREE.MathUtils.degToRad(50) };
 const BOTTOM_UI = 190; // 화면 아래 "주사위 굴리기" 버튼이 차지하는 높이 (px). 그림을 그만큼 위로 올려서 보여 준다.
 const OVERVIEW_ELEV = THREE.MathUtils.degToRad(58);
@@ -41,18 +45,19 @@ export class BoardScene {
     this.map = map;
     this.quality = quality;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setClearColor(MIST);
+    const world = WORLDS[map.id];
+    this.renderer.setClearColor(world.mist);
     this.renderer.shadowMap.enabled = quality !== 'low';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(MIST);
-    this.scene.fog = new THREE.Fog(MIST, 34, 78);
+    this.scene.background = new THREE.Color(world.mist);
+    this.scene.fog = new THREE.Fog(world.mist, ...world.fog);
     this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.5, 300);
 
-    addWarmLights(this.scene, { quality });
+    addWarmLights(this.scene, { quality, reach: world.reach });
 
-    this.board = buildMeadow(map, board, this.renderer, { quality });
+    this.board = world.build(map, board, this.renderer, { quality });
     this.scene.add(this.board.group);
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches; // 움직임을 줄여 달라고 한 기기에서는 바람과 물결을 멈춘다
 
@@ -75,6 +80,14 @@ export class BoardScene {
     this.arrow.visible = false;
     this.scene.add(this.arrow);
 
+    // 달릴 때 발밑에서 이는 먼지
+    this.puffs = [];
+    this.dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshBasicMaterial({ color: '#FFF3DA', transparent: true, opacity: 0.55, depthWrite: false }), PUFFS);
+    this.dust.frustumCulled = false;
+    this.dust.visible = false;
+    this.scene.add(this.dust);
+
+    this.moveStyle = 'run'; // 'run' 달리기, 'hop' 폴짝폴짝 (맵 미리보기에서 견줘 볼 때만)
     this.order = players.map((p) => p.id);
     this.pawns = new Map();
     players.forEach((p) => {
@@ -82,6 +95,7 @@ export class BoardScene {
       pawn.cell = p.position ?? 0;
       pawn.anim = null;
       pawn.arms = 0;
+      Object.assign(pawn, { next: null, yaw: 0, running: 0, stride: 0, back: false, wow: 0, dodge: new THREE.Vector2() }); // 달릴 때: 들어가는 칸, 보는 쪽, 달리는 정도, 걸음, 뒷걸음질, 놀람, 비켜선 거리
       this.pawns.set(p.id, pawn);
       this.scene.add(pawn.root);
     });
@@ -116,8 +130,12 @@ export class BoardScene {
   fitDistance() {
     const b = this.board.bounds;
     const center = b.getCenter(new THREE.Vector3());
-    const corners = [];
-    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) corners.push(new THREE.Vector3(x, y, z));
+    if (this.board.look) center.copy(this.board.look); // 전체보기에서 바라보는 곳
+    let corners = this.board.points; // 산처럼 높이가 다른 맵은 꼭 보여야 하는 점을 따로 알려 준다
+    if (!corners) {
+      corners = [];
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) corners.push(new THREE.Vector3(x, y, z));
+    }
     const cam = this.camera.clone();
     const fits = (d) => {
       this.placeCamera(cam, center, d, OVERVIEW_ELEV);
@@ -154,8 +172,8 @@ export class BoardScene {
   overview() {
     this.mode = 'overview';
     this.followId = null;
-    this.goal.target.copy(this.board.bounds.getCenter(new THREE.Vector3()));
-    this.goal.target.y = 0;
+    if (this.board.look) this.goal.target.copy(this.board.look);
+    else this.goal.target.copy(this.board.bounds.getCenter(new THREE.Vector3())).setY(0);
     this.goal.dist = this.overviewDist;
     this.goal.elev = OVERVIEW_ELEV;
   }
@@ -174,10 +192,11 @@ export class BoardScene {
     this.arrow.visible = !!id;
   }
 
-  // 칸 번호 목록(path)을 따라 한 칸씩 폴짝 이동. onStep(칸 번호)은 한 칸 도착할 때마다.
+  // 칸 번호 목록(path)을 따라 달려간다 (moveStyle이 hop이면 한 칸씩 폴짝). onStep(칸 번호)은 한 칸 도착할 때마다.
   async movePawn(id, path, onStep) {
     const pawn = this.pawns.get(id);
-    for (const cell of path) {
+    if (this.moveStyle === 'run') await this.runPawn(pawn, id, path, onStep);
+    else for (const cell of path) {
       const left = pawn.cell;
       const from = pawn.root.position.clone();
       const to = this.slotPosition(cell, id, true);
@@ -188,6 +207,32 @@ export class BoardScene {
     }
     this.layoutCell(pawn.cell);
     await new Promise((r) => setTimeout(r, 250));
+  }
+
+  // 멈추지 않고 달려간다. 뒤로 갈 때는 깜짝 놀라 폴짝 뛴 뒤, 앞을 본 채 뒷걸음질한다
+  async runPawn(pawn, id, path, onStep) {
+    if (!path.length) return;
+    pawn.back = path[0] < pawn.cell;
+    if (pawn.back) {
+      const here = pawn.root.position.clone();
+      await this.animate(pawn, { from: here, to: here, time: 0.5, height: 0.5, wow: true });
+    }
+    for (const [k, cell] of path.entries()) {
+      const left = pawn.cell;
+      const from = pawn.root.position.clone();
+      const to = this.slotPosition(cell, id, true);
+      pawn.next = cell;
+      this.layoutCell(cell); // 그 칸에 있던 말은 자리를 비켜 준다
+      const [first, last] = [k === 0, k === path.length - 1];
+      // 처음 칸은 점점 빠르게, 마지막 칸은 점점 느리게. 칸이 바뀌는 순간의 빠르기는 서로 같다
+      const ease = first && last ? smooth : first ? (t) => t ** 1.5 : last ? (t) => 1 - (1 - t) ** 1.5 : (t) => t;
+      const time = ((from.distanceTo(to) / RUN_SPEED) * (first || last ? 1.5 : 1));
+      await this.animate(pawn, { from, to, time, height: 0, run: ease });
+      pawn.cell = cell;
+      pawn.next = null;
+      this.layoutCell(left);
+      onStep?.(cell);
+    }
   }
 
   // 모든 말을 지정한 칸에 바로 놓기 (다시 시작할 때)
@@ -201,7 +246,7 @@ export class BoardScene {
 
   // 한 칸에 있는 말들의 자리. joining이면 그 말이 막 들어오는 중.
   slotPosition(cell, id, joining = false) {
-    const ids = this.order.filter((pid) => this.pawns.get(pid).cell === cell && pid !== id);
+    const ids = this.order.filter((pid) => pid !== id && (this.pawns.get(pid).cell === cell || this.pawns.get(pid).next === cell));
     if (joining || this.pawns.get(id).cell === cell) ids.push(id);
     ids.sort((a, b) => this.order.indexOf(a) - this.order.indexOf(b));
     const offs = slotOffsets(ids.length);
@@ -231,10 +276,40 @@ export class BoardScene {
     }
   }
 
-  animate(pawn, { from, to, time, height }) {
+  animate(pawn, { from, to, time, height, run = null, wow = false }) {
     return new Promise((resolve) => {
-      pawn.anim = { from, to, time, height, t: 0, resolve };
+      pawn.anim = { from, to, time, height, run, wow, t: 0, resolve };
     });
+  }
+
+  // 달리는 말 한 장면: 칸 사이 틈은 살짝 뛰어넘고, 높이가 다르면 칸에 올라서기 전에 올라가고 내려선 뒤에 내려간다
+  runStep(pawn, a) {
+    const u = a.run(a.t);
+    const p = pawn.root.position;
+    const before = p.clone();
+    p.lerpVectors(a.from, a.to, u);
+    p.y = THREE.MathUtils.lerp(a.from.y, a.to.y, a.to.y > a.from.y ? THREE.MathUtils.smoothstep(u, 0.15, 0.4) : THREE.MathUtils.smoothstep(u, 0.6, 0.85));
+    const step = Math.floor(pawn.stride / Math.PI);
+    pawn.stride += Math.hypot(p.x - before.x, p.z - before.z) * STRIDE * (pawn.back ? -1 : 1);
+    pawn.leap = 0.16 * Math.sin(Math.PI * THREE.MathUtils.clamp((u - 0.3) / 0.4, 0, 1));
+    if (Math.floor(pawn.stride / Math.PI) !== step) { // 발을 디딜 때마다 먼지
+      for (let i = 0; i < 3; i++) this.puffs.push({ at: p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.05, 0.05 + Math.random() * 0.2)), age: 0, size: 0.05 + Math.random() * 0.07 });
+      this.puffs = this.puffs.slice(-PUFFS);
+    }
+  }
+
+  updateDust(dt) {
+    this.puffs.forEach((p) => (p.age += dt / 0.5));
+    this.puffs = this.puffs.filter((p) => p.age < 1);
+    this.dust.visible = this.puffs.length > 0;
+    if (!this.dust.visible) return;
+    const m = new THREE.Matrix4();
+    this.puffs.forEach(({ at, age, size }, i) => {
+      const s = size * Math.sin(Math.PI * Math.sqrt(age)) * 1.3;
+      this.dust.setMatrixAt(i, m.makeScale(s, s * 0.8, s).setPosition(at.x, at.y + 0.2 * age, at.z));
+    });
+    this.dust.count = this.puffs.length;
+    this.dust.instanceMatrix.needsUpdate = true;
   }
 
   updateGoal() {
@@ -242,6 +317,49 @@ export class BoardScene {
       const p = this.pawns.get(this.followId).root.position;
       this.goal.target.set(p.x, p.y + 0.4, p.z);
     }
+  }
+
+  // 달리는 자세로 부드럽게 바꾸고, 가는 쪽을 본다 (뒷걸음질은 반대쪽). 멈추면 다시 화면 앞을 본다
+  // 달리는 말이 옆을 지나가는 동안 서 있는 말은 길 옆으로 비켜선다 (컵끼리 겹치지 않게)
+  makeWay(dt) {
+    const runner = [...this.pawns.values()].find((p) => p.anim?.run);
+    const way = runner && new THREE.Vector2(runner.anim.to.x - runner.anim.from.x, runner.anim.to.z - runner.anim.from.z).normalize();
+    for (const pawn of this.pawns.values()) {
+      const want = new THREE.Vector2();
+      if (runner && pawn !== runner && Math.abs(pawn.root.position.y - runner.root.position.y) < 1.2) {
+        const gap = new THREE.Vector2(pawn.root.position.x - runner.root.position.x, pawn.root.position.z - runner.root.position.z);
+        const room = 0.68 * (pawn.root.scale.x + runner.root.scale.x);
+        const [along, aside] = [gap.dot(way), gap.x * -way.y + gap.y * way.x];
+        const push = Math.sqrt(Math.max(0, room * room - along * along)) - Math.abs(aside);
+        if (push > 0) want.set(-way.y, way.x).multiplyScalar((aside < 0 ? -1 : 1) * push * runner.running);
+      }
+      if (want.lengthSq() === 0 && pawn.dodge.lengthSq() === 0) continue;
+      pawn.dodge.lerp(want, 1 - Math.exp(-dt * 22));
+      if (want.lengthSq() === 0 && pawn.dodge.lengthSq() < 1e-6) pawn.dodge.set(0, 0);
+      pawn.hop.position.x = pawn.dodge.x / pawn.root.scale.x;
+      pawn.hop.position.z = pawn.dodge.y / pawn.root.scale.x;
+    }
+  }
+  poseRun(pawn, dt) {
+    const a = pawn.anim?.run ? pawn.anim : null;
+    const shock = pawn.anim?.wow || (a && pawn.back);
+    if (!pawn.anim && pawn.running === 0 && pawn.yaw === 0 && pawn.wow === 0) return;
+    pawn.wow += ((shock ? 1 : 0) - pawn.wow) * (1 - Math.exp(-dt * 20));
+    if (pawn.wow < 0.001) pawn.wow = 0;
+    pawn.running += ((a ? 1 : 0) - pawn.running) * (1 - Math.exp(-dt * 14));
+    if (pawn.running < 0.001) pawn.running = 0;
+    const way = pawn.back ? -1 : 1;
+    const dx = a ? a.to.x - a.from.x : 0;
+    let want = a ? Math.atan2(dx * way, (a.to.z - a.from.z) * way) : 0;
+    want -= 0.66 * Math.sin(want); // 옆으로 달릴 때는 화면 쪽으로 조금 돌려서 얼굴이 보이게
+    // 뒷걸음질은 놀란 얼굴이 늘 보이게 옆까지만 돌린다
+    if (a && pawn.back) want = Math.min(Math.abs(want), 1.1) * (Math.abs(dx) > 0.5 ? Math.sign(want) : pawn.yaw < 0 ? -1 : 1);
+    const turn = THREE.MathUtils.euclideanModulo(want - pawn.yaw + Math.PI, Math.PI * 2) - Math.PI;
+    pawn.yaw += turn * (1 - Math.exp(-dt * 13));
+    if (!a && Math.abs(turn) < 0.002) pawn.yaw = 0;
+    pawn.face(pawn.yaw);
+    pawn.run(pawn.running, pawn.stride, pawn.back, pawn.wow);
+    if (!pawn.anim || a) pawn.hop.position.y = pawn.running * (0.1 * Math.abs(Math.sin(pawn.stride))) + (a ? pawn.leap : 0);
   }
 
   tick(time) {
@@ -266,6 +384,14 @@ export class BoardScene {
       const a = pawn.anim;
       if (!a) continue;
       a.t = Math.min(1, a.t + dt / a.time);
+      if (a.run) {
+        this.runStep(pawn, a);
+        if (a.t >= 1) {
+          pawn.anim = null;
+          a.resolve();
+        }
+        continue;
+      }
       const e = a.height > 0 ? a.t : smooth(a.t);
       pawn.root.position.lerpVectors(a.from, a.to, e);
       pawn.hop.position.y = a.height * 4 * a.t * (1 - a.t);
@@ -283,11 +409,15 @@ export class BoardScene {
     // 팔과 눈: 점프할 때 팔을 번쩍 들고, 차례인 사람은 팔을 살랑살랑 흔든다. 가끔 눈을 깜빡인다.
     for (const [id, pawn] of this.pawns) {
       const a = pawn.anim;
-      const want = a && a.height > 0 ? 4 * a.t * (1 - a.t) : id === this.turnId ? 0.28 + 0.28 * Math.sin(now * 5) : 0;
-      pawn.arms += (want - pawn.arms) * (1 - Math.exp(-dt * 18));
+      const want = a?.wow ? 1 : a && a.height > 0 ? 4 * a.t * (1 - a.t) : id === this.turnId ? 0.28 + 0.28 * Math.sin(now * 5) : 0;
+      pawn.arms += (want - pawn.arms) * (1 - Math.exp(-dt * (a?.wow ? 45 : 18)));
       pawn.raiseArms(pawn.arms);
+      this.poseRun(pawn, dt);
       pawn.blink(now);
     }
+
+    this.makeWay(dt);
+    this.updateDust(dt);
 
     // 차례 고리
     if (this.turnId) {
@@ -325,6 +455,9 @@ export class BoardScene {
     this.board.dispose();
     this.ring.geometry.dispose();
     this.ring.material.dispose();
+    this.dust.geometry.dispose();
+    this.dust.material.dispose();
+    this.dust.dispose();
     this.arrow.children.forEach((tri) => {
       tri.geometry.dispose();
       tri.material.dispose();

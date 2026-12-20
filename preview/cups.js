@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { createCupPawn } from '../src/scene/cup.js';
 import { crowdSize, crowding, slotOffsets } from '../src/scene/scene.js';
-import { addWarmLights, buildMeadow } from '../src/scene/meadow.js';
+import { addWarmLights } from '../src/scene/mapkit.js';
+import { buildMeadow } from '../src/scene/meadow.js';
 import { fontReady, TURN_RING } from '../src/scene/looks.js';
 import { CUP_COLORS, samplePlayers } from '../src/data/players.js';
 import { DRINKS } from '../src/data/drinks.js';

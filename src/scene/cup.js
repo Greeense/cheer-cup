@@ -1,6 +1,6 @@
 // 3D 컵 말: 눈 달린 컵 + 팔다리. 컵 색과 담긴 내용물(drink)을 사람마다 다르게 할 수 있다.
 // 모두 간단한 도형을 코드로 만든다. 움직이지 않는 부분은 한 덩어리로 합쳐서 가볍게 그린다.
-// 장면은 root(자리), hop(점프), medal(카메라 쪽으로 돌리기)을 옮기고, 팔 들기·눈 깜빡임·자리에 맞추기(fit)를 부른다.
+// 장면은 root(자리), hop(점프), medal(카메라 쪽으로 돌리기)을 옮기고, 팔 들기·달리기·눈 깜빡임·자리에 맞추기(fit)를 부른다.
 // 쓰는 곳: 게임(scene.js), 홈 화면 장식(home.js), 컵 고르기(cupView.js)
 import * as THREE from 'three';
 import { medalTexture } from './textures.js';
@@ -45,10 +45,12 @@ function merge(parts) {
     const base = pos.length / 3;
     const p = geo.attributes.position;
     const n = geo.attributes.normal;
+    const c = geo.attributes.color; // 도형이 색을 따로 갖고 있으면 그 색을 쓴다
     for (let i = 0; i < p.count; i++) {
       pos.push(p.getX(i), p.getY(i), p.getZ(i));
       nor.push(n.getX(i), n.getY(i), n.getZ(i));
-      col.push(color.r, color.g, color.b);
+      if (c) col.push(c.getX(i), c.getY(i), c.getZ(i));
+      else col.push(color.r, color.g, color.b);
     }
     if (geo.index) for (const i of geo.index.array) idx.push(base + i);
     else for (let i = 0; i < p.count; i++) idx.push(base + i);
@@ -143,16 +145,36 @@ function eyeParts() {
   return list;
 }
 
-// 몸통은 아래가 통통한 물방울 모양, 다리는 허벅지에서 발목으로 가늘어지고 무릎이 살짝 휜다
-function bodyParts(color, base) {
+// 몸통은 아래가 통통한 물방울 모양
+function bodyParts(color) {
   const side = bend([[0.001, 0.265, 0], [0.12, 0.28, 0], [0.208, 0.345, 0], [0.228, 0.43, 0], [0.196, 0.54, 0], [0.172, 0.65, 0], [0.165, 0.78, 0]]);
   const torso = side.getSpacedPoints(26).map((p) => new THREE.Vector2(Math.max(0.001, p.x), p.y));
-  const list = [part(new THREE.LatheGeometry(torso, 32), color)];
-  for (const s of [-1, 1]) {
-    list.push(...limb([[s * 0.095, 0.4, 0], [s * 0.135, 0.28, 0.03], [s * 0.15, 0.17, 0.02], [s * 0.155, 0.085, -0.015]], (t) => 0.115 - 0.045 * Math.min(1, t * 1.2), color));
-    list.push(part(footGeometry(), base, { at: [s * 0.175, 0, 0.035], rot: [0, s * 0.42, 0] }));
-  }
-  return list;
+  return [part(new THREE.LatheGeometry(torso, 32), color)];
+}
+
+// 다리 두 개: 허벅지에서 발목으로 가늘어지고 무릎이 살짝 휜다. 엉덩이(HIP)와 무릎(KNEE)에서 접는다 (오른쪽 +x 기준)
+const HIP = [0.095, 0.4, 0];
+const KNEE = [0.143, 0.215, 0.026];
+function legGeometry(color, base) {
+  const bones = [];
+  const pull = [];
+  const legs = [1, -1].map((s, k) => {
+    const geo = merge([
+      ...limb([[s * HIP[0], HIP[1], HIP[2]], [s * 0.135, 0.28, 0.03], [s * 0.15, 0.17, 0.02], [s * 0.155, 0.085, -0.015]], (t) => 0.115 - 0.045 * Math.min(1, t * 1.2), color, 20),
+      part(footGeometry(), base, { at: [s * 0.175, 0, 0.035], rot: [0, s * 0.42, 0] }),
+    ]);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const shin = THREE.MathUtils.smoothstep(KNEE[1] - p.getY(i), -0.06, 0.06);
+      bones.push(k * 2, k * 2 + 1, 0, 0); // 허벅지, 정강이
+      pull.push(1 - shin, shin, 0, 0);
+    }
+    return { geo, color: new THREE.Color(color) };
+  });
+  const out = merge(legs);
+  out.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(bones, 4));
+  out.setAttribute('skinWeight', new THREE.Float32BufferAttribute(pull, 4));
+  return out;
 }
 
 // 발: 바닥은 납작하고, 뒤꿈치는 좁고, 앞코는 넓고 둥글다 (앞이 +z)
@@ -197,6 +219,8 @@ function armGeometry(color, s) {
 // 팔 자세: 오른쪽(+x) 팔의 윗팔·아랫팔이 뻗는 방향과, 팔을 축으로 돌린 각도. 왼쪽은 좌우만 뒤집는다.
 const ARMS_HIPS = [[0.92, -0.38, -0.08], [-0.74, -0.36, 0.5], 0]; // 평소: 양손을 허리에 얹음
 const ARMS_UP = [[0.93, 0.1, 0.35], [0.68, 0.68, 0.28], 0.75]; // 번쩍. 엄지가 머리 쪽을 본다
+const ARMS_RUN = [[[0.72, -0.4, 0.57], [0.3, 0.35, 0.89], 0.2], [[0.86, -0.3, -0.42], [0.62, -0.62, -0.48], 0.2]]; // 달릴 때 앞으로, 뒤로 흔든 팔
+const ARMS_FLAIL = [[[0.95, 0.3, 0.05], [0.72, 0.69, 0.05], 0.6], [[0.88, -0.2, 0.43], [0.72, -0.05, 0.69], 0.4]]; // 뒷걸음질할 때 허우적거리는 팔
 const DOWN = new THREE.Vector3(0, -1, 0);
 function armTurns([upper, lower, twist], s) {
   const roll = new THREE.Quaternion().setFromAxisAngle(DOWN, -s * twist);
@@ -243,6 +267,48 @@ function heartGeometry(size) {
   s.bezierCurveTo(0.9, 1.15, 1.5, 0.1, 0, -0.9);
   return new THREE.ShapeGeometry(s, 14).rotateX(-Math.PI / 2).scale(size, 1, size);
 }
+
+// 마시멜로우: 짧고 통통한 원통. 모서리는 말랑하게 둥글고 두 끝은 거의 평평하다.
+// 흰색끼리 뭉쳐 보이지 않게 옆면은 조금 더 진하고, 끝으로 갈수록 하얘진다.
+function marshmallowGeometry(r = 0.14, h = 0.23) {
+  const round = 0.042;
+  const top = [[0, h / 2], [r * 0.4, h / 2], [r - round - 0.012, h / 2 - 0.002]];
+  for (let k = 1; k <= 5; k++) {
+    const a = (k / 5) * (Math.PI / 2);
+    top.push([r - round + Math.sin(a) * round, h / 2 - round - 0.003 + Math.cos(a) * round]);
+  }
+  const outline = [...top.map(([x, y]) => [x, -y]), [r + 0.007, 0], ...top.reverse()];
+  const g = new THREE.LatheGeometry(outline.map(([x, y]) => new THREE.Vector2(x, y)), 26);
+  const side = new THREE.Color('#F2E3D2');
+  const end = new THREE.Color('#FFFDF8');
+  const p = g.attributes.position;
+  const col = [];
+  for (let i = 0; i < p.count; i++) {
+    const c = side.clone().lerp(end, THREE.MathUtils.smoothstep(Math.abs(p.getY(i)), h / 2 - round * 0.75, h / 2 - round * 0.2));
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+
+// 마시멜로우가 녹아 번진 우유 거품: 가장자리가 울퉁불퉁한 납작한 얼룩
+function meltGeometry(radius, turn) {
+  const g = new THREE.CircleGeometry(radius, 40);
+  const p = g.attributes.position;
+  for (let i = 1; i < p.count; i++) {
+    const a = Math.atan2(p.getY(i), p.getX(i)) + turn;
+    const k = 1 + 0.07 * Math.sin(3 * a) + 0.025 * Math.sin(5 * a + 1);
+    p.setXY(i, p.getX(i) * k, p.getY(i) * k);
+  }
+  return g.rotateX(-Math.PI / 2);
+}
+
+// 코코아에 띄운 마시멜로우 자리: 서 있는 것, 기운 것, 누운 것을 섞어서 모은다
+const MARSHMALLOWS = [
+  { at: [-0.18, 0.04, -0.01], rot: [0.14, 0, 0.14] },
+  { at: [0.1, 0.055, -0.19], rot: [0.34, 0, -0.24] },
+  { at: [0.12, 0.065, 0.14], rot: [1.2, 0, -0.65] },
+];
 
 // 내용물. 원점은 내용물 윗면의 가운데. 앞쪽(+z)이 화면에서 아래다.
 const FILLINGS = {
@@ -303,8 +369,8 @@ const FILLINGS = {
   cocoa: () => [
     part(disc(FILL_RADIUS), '#8A5536'),
     part(disc(FILL_RADIUS * 0.9), '#5E3320', { at: [0, 0.004, 0] }),
-    ...[[-0.17, 0.08, 0.3], [0.15, 0.15, -0.4], [0.03, -0.17, 0.9]].map(([x, z, r]) =>
-      part(new THREE.CapsuleGeometry(0.095, 0.05, 5, 16), CREAM, { at: [x, 0.06, z], rot: [Math.PI / 2, 0, r] })),
+    ...MARSHMALLOWS.map(({ at: [x, , z] }, i) => part(meltGeometry(0.2, i * 2), '#94603E', { at: [x, 0.008, z] })),
+    ...MARSHMALLOWS.map(({ at, rot }) => part(marshmallowGeometry(), '#FFFFFF', { at, rot })),
   ],
 };
 
@@ -314,6 +380,9 @@ export function createCupPawn(player, renderer, quality = 'high') {
   const own = (x) => (keep.push(x), x);
   const root = new THREE.Group(); // 칸 위 위치 (장면이 옮김)
   const hop = new THREE.Group(); // 점프 높이와 눌림
+  const body = new THREE.Group(); // 몸이 보는 쪽과 기울기 (메달은 돌지 않는다)
+  body.rotation.order = 'YXZ';
+  hop.add(body);
   root.add(hop);
   const mat = own(
     quality === 'low'
@@ -332,13 +401,13 @@ export function createCupPawn(player, renderer, quality = 'high') {
   filling.forEach((x) => x.geo.translate(0, FILL, 0));
   const head = [...cupParts(player.color), ...faceParts(player.color), ...filling];
   head.forEach((x) => x.geo.applyMatrix4(headAt));
-  hop.add(mesh(merge([...head, ...bodyParts(player.color, player.base)])));
+  body.add(mesh(merge([...head, ...bodyParts(player.color)])));
 
   const neck = new THREE.Group();
   neck.applyMatrix4(headAt);
   const handle = mesh(merge(handleParts(player.color)));
   neck.add(handle);
-  hop.add(neck);
+  body.add(neck);
 
   const eyes = new THREE.Group();
   eyes.position.set(0, EYE_H, 0).applyMatrix4(headAt);
@@ -346,7 +415,7 @@ export function createCupPawn(player, renderer, quality = 'high') {
   const eyeMesh = mesh(merge(eyeParts()));
   eyeMesh.castShadow = false;
   eyes.add(eyeMesh);
-  hop.add(eyes);
+  body.add(eyes);
 
   // 팔 두 개: 어깨와 팔꿈치에서 돌린다
   const arms = [1, -1].map((s) => {
@@ -361,19 +430,58 @@ export function createCupPawn(player, renderer, quality = 'high') {
     bones[0].updateMatrixWorld(true); // 뼈대가 곧게 뻗은 처음 자리를 기억하게
     arm.bind(own(new THREE.Skeleton(bones)), new THREE.Matrix4());
     arm.add(bones[0]);
-    hop.add(arm);
-    return { bones, rest: armTurns(ARMS_HIPS, s), up: armTurns(ARMS_UP, s) };
+    body.add(arm);
+    return { bones, rest: armTurns(ARMS_HIPS, s), up: armTurns(ARMS_UP, s), run: ARMS_RUN.map((a) => armTurns(a, s)), flail: ARMS_FLAIL.map((a) => armTurns(a, s)) };
   });
+  // 다리 두 개는 한 덩어리: 뼈만 따로 돌린다
+  const legBones = [1, -1].map((s) => {
+    const [hip, knee] = [new THREE.Bone(), new THREE.Bone()];
+    hip.position.set(s * HIP[0], HIP[1], HIP[2]);
+    knee.position.set(s * (KNEE[0] - HIP[0]), KNEE[1] - HIP[1], KNEE[2] - HIP[2]);
+    hip.add(knee);
+    hip.updateMatrixWorld(true);
+    return [hip, knee];
+  });
+  const legs = new THREE.SkinnedMesh(own(legGeometry(player.color, player.base)), mat);
+  legs.castShadow = true;
+  legs.frustumCulled = false;
+  legs.bind(own(new THREE.Skeleton(legBones.flat())), new THREE.Matrix4());
+  legs.add(...legBones.map(([hip]) => hip));
+  body.add(legs);
+
   // a: 0 허리에 손 ~ 1 번쩍
   const raiseArms = (a) => arms.forEach(({ bones, rest, up }) => bones.forEach((bone, i) => bone.quaternion.slerpQuaternions(rest[i], up[i], a)));
   raiseArms(0);
+  // 달리기. raiseArms 다음에 부른다. k: 0 서 있음 ~ 1 달림, phase: 두 걸음에 2π (뒷걸음질이면 거꾸로 줄어든다), back: 뒷걸음질, wow: 놀라서 눈이 커진 정도
+  let wide = 0;
+  const q = new THREE.Quaternion();
+  const run = (k, phase, back, wow) => {
+    wide = wow;
+    body.position.y = 0.1 * k; // 다리를 쭉 뻗은 만큼 몸이 올라간다
+    body.rotation.x = k * (back ? -0.13 + 0.05 * Math.sin(phase * 2) : -0.02 + 0.04 * Math.sin(phase * 2));
+    body.rotation.z = k * 0.07 * Math.sin(phase); // 뒤뚱뒤뚱
+    legBones.forEach(([hip, knee], i) => {
+      const p = phase + i * Math.PI;
+      hip.rotation.x = -k * (0.95 * Math.sin(p) + (back ? 0.3 : 0.12));
+      knee.rotation.x = k * (0.2 + 1.35 * Math.max(0, Math.cos(p + 0.25)));
+      hip.scale.setScalar(1 + 0.24 * k); // 위에서 봐도 달리는 다리가 보이게 조금 크게
+    });
+    arms.forEach((arm, i) => {
+      const swing = 0.5 + 0.5 * Math.sin(back ? phase * 1.3 + i * 2.2 : phase + i * Math.PI); // 팔은 같은 쪽 다리와 반대로
+      const [a, b] = back ? arm.flail : arm.run;
+      arm.bones[0].scale.setScalar(1 + 0.3 * Math.max(0.5 * k, wow)); // 팔도 위에서 잘 보이게 조금 크게
+      arm.bones.forEach((bone, j) => bone.quaternion.slerp(q.slerpQuaternions(a[j], b[j], swing), k));
+    });
+  };
+  // 몸이 보는 쪽 (0이면 화면 앞)
+  const face = (angle) => (body.rotation.y = angle);
   // 가끔 눈을 깜빡인다. now: 장면이 시작한 뒤 흐른 시간(초)
   let nextBlink = null;
   const blink = (now) => {
     nextBlink ??= now + 1 + Math.random() * 4;
     const since = now - nextBlink;
     const shut = since > 0 && since < 0.16 ? Math.sin((since / 0.16) * Math.PI) : 0;
-    eyes.scale.y = 1 - 0.92 * shut;
+    eyes.scale.set(1 + 0.05 * wide, (1 + 0.16 * wide) * (1 - 0.92 * shut), 1 + 0.05 * wide);
     if (since > 0.16) nextBlink = now + 2 + Math.random() * 4;
   };
   // 제자리에서 폴짝. t: 0 뛰기 시작 ~ 1 착지 ~ 1.25 눌렸다 펴짐
@@ -398,13 +506,13 @@ export function createCupPawn(player, renderer, quality = 'high') {
   const rimMat = own(new THREE.MeshStandardMaterial({ color: player.base, roughness: 0.5 }));
   const rim = new THREE.Mesh(own(new THREE.CylinderGeometry(CUP_MEDAL_RADIUS, CUP_MEDAL_RADIUS, 0.11, 40).rotateX(Math.PI / 2)), rimMat);
   rim.castShadow = true;
-  const face = new THREE.Mesh(
+  const front = new THREE.Mesh(
     own(new THREE.CircleGeometry(CUP_MEDAL_RADIUS * 0.91, 40)),
     own(new THREE.MeshBasicMaterial({ map: own(medalTexture(player, renderer)) })),
   );
-  face.position.z = 0.058;
-  medal.add(rim, face);
+  front.position.z = 0.058;
+  medal.add(rim, front);
   hop.add(medal);
 
-  return { root, hop, medal, raiseArms, blink, jump, fit, dispose: () => keep.forEach((x) => x.dispose()) };
+  return { root, hop, medal, raiseArms, run, face, blink, jump, fit, dispose: () => keep.forEach((x) => x.dispose()) };
 }

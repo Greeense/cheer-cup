@@ -112,7 +112,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
   };
 
   // 주사위를 누르면: 숫자는 game.js가 정하고 → 3D 주사위가 그 숫자로 멈추고
-  // → 나온 숫자 면을 화면 정면으로 돌려 보여 준 뒤 → 말이 한 칸씩 점프
+  // → 나온 숫자 면을 화면 정면으로 돌려 보여 준 뒤 → 말이 달려간다
   const roll = async () => {
     if (!dice || dice.phase !== 'ready') return;
     const forced = forceRef.current;

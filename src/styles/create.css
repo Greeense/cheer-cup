@@ -47,30 +47,11 @@
   background: var(--yellow);
   font-weight: 700;
 }
-.map-tile svg {
+.map-tile img {
   display: block;
   width: 100%;
+  height: auto;
   margin-bottom: 8px;
-}
-.map-tile:disabled {
-  cursor: default;
-}
-.map-tile:disabled svg,
-.map-tile:disabled span {
-  opacity: 0.4;
-}
-.map-tile small {
-  position: absolute;
-  left: 50%;
-  top: 24px;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: #ffffff;
-  font-size: 26px;
-  white-space: nowrap;
 }
 
 .cards-btn {

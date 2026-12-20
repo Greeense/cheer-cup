@@ -34,7 +34,7 @@ function fakeStore(limit = Infinity) {
 
 test('방 만들기, 다시 섞기, 시작, 한 판 더', () => {
   const room = make();
-  assert.deepEqual(describe(null, room)[0], ['방', '"토요일 밤" 만듦 (3명, 맵 field)']);
+  assert.deepEqual(describe(null, room)[0], ['방', '"토요일 밤" 만듦 (3명, 맵 들판 길)']);
   assert.match(describe(null, room)[1][1], /^\S+ → \S+ → \S+$/);
   assert.match(describe(room, startGame(room))[0][1], /^다시 섞음\. \S+ → /);
   const on = ready();

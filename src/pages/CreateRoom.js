@@ -25,12 +25,7 @@ export const newDraft = (missions) => ({
   missions: drawTargets(missions, START_COUNT),
 });
 
-// 맵마다 작은 그림
-const MAP_ART = {
-  field: html`<rect width="160" height="80" fill="#8DC27F" /><path d="M18 18H142V40H18V62H142" fill="none" stroke="#EBDDB6" strokeWidth="13" strokeLinejoin="round" strokeLinecap="round" />`,
-  mountain: html`<rect width="160" height="80" fill="#CFE2F5" /><path d="M10 80L66 18L96 50L114 34L154 80Z" fill="#7E9A86" /><path d="M66 18L54 31L66 36L78 31Z" fill="#FFFFFF" />`,
-  fantasy: html`<rect width="160" height="80" fill="#EBD9AE" /><path d="M16 60C50 20 70 76 100 42S138 24 146 20" fill="none" stroke="#9A6B3C" strokeWidth="5" strokeDasharray="10 9" strokeLinecap="round" />`,
-};
+const mapPicture = (m) => new URL('../images/' + m.picture, import.meta.url).href;
 
 export function CreateRoom({ draft, setDraft, quality, onCreate, onBack }) {
   const [cupOf, setCupOf] = useState(null); // 컵을 고르는 중인 참가자 자리 (0~7)
@@ -82,13 +77,11 @@ export function CreateRoom({ draft, setDraft, quality, onCreate, onBack }) {
                   key=${m.id}
                   type="button"
                   className=${'map-tile' + (m.id === draft.mapId ? ' is-on' : '')}
-                  disabled=${!m.file}
                   aria-pressed=${m.id === draft.mapId}
                   onClick=${() => change({ mapId: m.id })}
                 >
-                  <svg viewBox="0 0 160 80" aria-hidden="true">${MAP_ART[m.id]}</svg>
+                  <img src=${mapPicture(m)} alt="" width="480" height="240" draggable="false" />
                   <span>${m.name}</span>
-                  ${!m.file && html`<small>곧 나와요</small>`}
                 </button>
               `,
             )}

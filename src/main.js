@@ -33,14 +33,13 @@ async function loadJSON(path) {
 }
 
 async function loadData() {
-  const ready = MAPS.filter((m) => m.file);
   const [board, missions, ...maps] = await Promise.all(
-    ['board.json', 'missions.json', ...ready.map((m) => m.file)].map(loadJSON),
+    ['board.json', 'missions.json', ...MAPS.map((m) => m.file)].map(loadJSON),
   );
   return {
     cells: board.cells,
     missions: missions.cards,
-    maps: Object.fromEntries(ready.map((m, i) => [m.id, maps[i]])),
+    maps: Object.fromEntries(MAPS.map((m, i) => [m.id, maps[i]])),
   };
 }
 
