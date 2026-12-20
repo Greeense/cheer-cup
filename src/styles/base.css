@@ -3,16 +3,22 @@
 /* 이 파일: 색 이름, 기본 글꼴, 1920×1080 화면 틀, 불러오기 안내, 버튼, 글자 입력 칸, 화면 맨 위 제목. */
 
 :root {
-  --ink: #1f2430;
+  /* 화면: 맵과 컵에서 가져온 밝은 색. 하늘색 바탕에, 맵의 칸처럼 아래에 두께가 있는 흰 칸을 놓는다. */
+  --sky: #7fd0f5; /* 바탕 */
+  --side: #429fd2; /* 흰 칸과 흰 버튼의 아래 두께 */
+  --pale: #e4f4fd; /* 흰 칸 안쪽의 옅은 자리 */
+  --pale-side: #a4d6f0;
+  --yellow: #ffcf33; /* 1등, 고른 것, 첫 차례 */
+  --yellow-side: #d99a00;
+  --on-sky: #1c4a73; /* 바탕 위의 작은 글씨 */
+  --ink: #1c2b4a;
   --card: #3b6fe0; /* 미션카드 뒷면 */
   --card-side: #2a55b8;
-  --muted: #5b6475;
-  --line: #e3e7ee;
-  --red: #d9411e;
-  --red-side: #9e2c12;
-  --red-tint: #fff1ec;
-  --red-dark: #b8361a;
-  --page: #eef1f6;
+  --muted: #4d607f;
+  --line: #d3e9f6;
+  --red: #e2431f;
+  --red-side: #a32a0e;
+  --red-dark: #c2350f;
   --font: 'Jua', 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
 }
 
@@ -25,7 +31,7 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #c9d0dc;
+  background: #5bb8e6;
   font-family: var(--font);
   color: var(--ink);
   -webkit-tap-highlight-color: transparent;
@@ -40,7 +46,7 @@ body {
   width: 1920px;
   height: 1080px;
   overflow: hidden;
-  background: var(--page);
+  background: linear-gradient(180deg, #74caf4, #a9e0fa);
   transform-origin: center center;
 }
 
@@ -56,7 +62,7 @@ body {
   gap: 24px;
   font-size: 44px;
   text-align: center;
-  color: var(--muted);
+  color: var(--on-sky);
 }
 .load-error b {
   font-size: 64px;
@@ -102,11 +108,15 @@ button {
 .btn-white {
   background: #ffffff;
   color: var(--ink);
-  border: 3px solid #c9d0dc;
-  box-shadow: 0 8px 0 #c9d0dc;
+  box-shadow: 0 8px 0 var(--side);
 }
 .btn-white:active {
-  box-shadow: 0 2px 0 #c9d0dc;
+  box-shadow: 0 2px 0 var(--side);
+}
+/* 흰 창 안에서는 흰 버튼이 묻히므로 옅은 하늘색으로 */
+.dialog .btn-white {
+  --side: var(--pale-side);
+  background: var(--pale);
 }
 
 /* 글자 입력 칸 (방 제목, 비밀번호, 참가자 이름) */
@@ -114,7 +124,7 @@ button {
   width: 100%;
   height: 96px;
   padding: 0 28px;
-  border: 3px solid #c9d0dc;
+  border: 4px solid var(--pale-side);
   border-radius: 24px;
   background: #ffffff;
   color: var(--ink);
@@ -125,10 +135,10 @@ button {
 }
 .field:focus {
   outline: none;
-  border-color: var(--red);
+  border-color: var(--card);
 }
 .field::placeholder {
-  color: #8c95a8;
+  color: #5f7593;
 }
 
 /* 화면 맨 위: 뒤로 가기 + 제목 */
@@ -152,7 +162,7 @@ button {
 .page-note {
   margin: 0;
   font-size: 30px;
-  color: var(--muted);
+  color: var(--on-sky);
 }
 
 /* 저장하지 못했을 때 화면 맨 위에 계속 보이는 알림 */
@@ -165,7 +175,7 @@ button {
   margin: 0;
   padding: 8px 32px;
   border-radius: 999px;
-  background: #ffc93c;
+  background: var(--yellow);
   color: var(--ink);
   font-size: 30px;
   white-space: nowrap;

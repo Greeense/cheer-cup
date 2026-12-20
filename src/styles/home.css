@@ -7,6 +7,12 @@
   flex-direction: column;
   padding: 60px 110px 48px;
 }
+/* 하늘과 들판: 홈, 대기실, 결과 화면의 바탕 */
+.home,
+.waiting,
+.result {
+  background: url('../images/sky.svg') center bottom / cover no-repeat;
+}
 .home-top {
   position: relative;
   flex: 1;
@@ -25,8 +31,8 @@
 .home-chip {
   padding: 12px 30px;
   border-radius: 999px;
-  background: #dce8ff;
-  color: #1d3f99;
+  background: var(--yellow);
+  color: var(--ink);
   font-size: 34px;
   font-weight: 700;
 }
@@ -35,14 +41,18 @@
   font-size: 136px;
   line-height: 1.08;
   font-weight: 700;
-  letter-spacing: -4px;
+  letter-spacing: -1px;
+  color: var(--red);
+  -webkit-text-stroke: 24px #ffffff;
+  paint-order: stroke fill; /* 흰 테두리를 글자 뒤에 */
+  filter: drop-shadow(0 10px 0 var(--side));
   white-space: nowrap;
 }
 .home-text p {
   margin: 0;
   font-size: 42px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--ink);
   word-break: keep-all;
 }
 /* 3D 장식은 바탕이 비치는 그림판이라 글씨 뒤로 조금 겹쳐 놓아도 된다 */
@@ -86,7 +96,7 @@
 .home-note {
   margin: 36px 0 0;
   font-size: 30px;
-  color: var(--muted);
+  color: #16422a;
 }
 
 /* 게임 방법 */
@@ -111,7 +121,7 @@
   min-width: 0;
   padding: 32px;
   border-radius: 28px;
-  background: #f4f6fa;
+  background: var(--pale);
 }
 .rules-cols .rules-turn {
   flex: 0.82;
@@ -120,7 +130,7 @@
   flex: 1.5;
 }
 .rules-cols .rules-end {
-  background: #fff6da;
+  background: #fff0b3;
 }
 .rules-cols h3 {
   margin: 0 0 24px;

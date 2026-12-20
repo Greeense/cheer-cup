@@ -280,7 +280,8 @@ cheer-cup/
     game/log.js        게임 중 자동 기록: 주사위, 이동, 카드, 골인, 오류
     game/password.js   비밀번호를 알아볼 수 없는 값으로 바꾸고 맞는지 보기
     images/            카드 아래에 들어가는 그림: card-mission.png (모든 미션카드가 같이 씀).
-                       PNG 1200×600. 같은 이름으로 덮어쓰면 바뀜 (지금은 임시 그림)
+                       PNG 1200×600. 같은 이름으로 덮어쓰면 바뀜 (지금은 임시 그림).
+                       sky.svg는 홈·대기실·결과 화면의 하늘 바탕
     data/board.json    칸 27개의 종류와 값
     data/missions.json    미션카드 50장 (이야기 30 + 행동 20)
     data/maps/field.json  들판 길 맵의 칸 위치·높이·색

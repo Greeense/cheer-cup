@@ -14,8 +14,17 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
+  gap: 20px;
   text-align: center;
+  border-radius: 44px;
+  background: var(--yellow);
+  box-shadow: 0 14px 0 var(--yellow-side);
+}
+.winner .goal-chip {
+  background: #ffffff;
+}
+.winner .btn-white {
+  --side: var(--yellow-side);
 }
 .winner .medal {
   border-width: 14px;
@@ -29,19 +38,19 @@
 }
 .result-buttons {
   display: flex;
-  gap: 28px;
-  margin-top: 44px;
+  gap: 24px;
+  margin-top: 28px;
 }
 .result-buttons .btn {
-  width: 250px;
-  height: 150px;
+  width: 230px;
+  height: 136px;
   border-radius: 36px;
   font-size: 50px;
   font-weight: 700;
 }
 .result-buttons .btn-red {
-  width: 480px;
-  font-size: 64px;
+  width: 440px;
+  font-size: 60px;
 }
 
 .ranking {
@@ -54,6 +63,7 @@
   padding: 44px 56px 28px;
   border-radius: 44px;
   background: #ffffff;
+  box-shadow: 0 14px 0 var(--side);
 }
 .ranking h2 {
   margin: 0 0 12px;

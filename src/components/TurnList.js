@@ -23,7 +23,7 @@ export function TurnList({ people, positions, skips = {}, currentId, restingId =
         const where = at === 0 ? '출발' : at === goal ? '골인' : at + '번 칸';
         const sub = p.id === restingId ? '쉬는 중 · ' : cur ? '지금 차례 · ' : resting ? skips[p.id] + '턴 쉬는 중 · ' : '';
         return html`
-          <li key=${p.id} className=${'turn' + (cur ? ' is-current' : '') + (resting ? ' is-resting' : '')}>
+          <li key=${p.id} className=${'turn' + (cur ? ' is-current' : '') + (resting ? ' is-resting' : '')} style=${{ '--me': p.color, '--me-side': p.base }}>
             <span className="turn-num">${i + 1}</span>
             <${Medal} person=${p} size=${60} />
             <span className="turn-text">

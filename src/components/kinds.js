@@ -1,9 +1,9 @@
-// 이름표(칩)의 이름과 색 (시안 design/Main.dc.html 의 kinds, chips 그대로). 미션카드 자체의 색은 base.css의 --card에 있다.
+// 이름표(칩)의 이름. 앞으로·뒤로·쉬기 팝업의 색은 칸 색(scene/looks.js)을 그대로 쓴다. 미션카드 자체의 색은 base.css의 --card에 있다.
 export const KINDS = {
   mission: { name: '미션', chipBg: '#DCE8FF', chipFg: '#1D3F99' },
-  forward: { name: '보상', chipBg: '#DDF3E4', chipFg: '#17663A' },
-  back: { name: '뒤로', chipBg: '#FFE3D6', chipFg: '#9A3A10' },
-  rest: { name: '쉬는 차례', chipBg: '#EEE3FA', chipFg: '#5B2E9E' },
+  forward: { name: '보상' },
+  back: { name: '뒤로' },
+  rest: { name: '쉬는 차례' },
 };
 export const chipStyle = (kind) => ({ background: KINDS[kind].chipBg, color: KINDS[kind].chipFg });
 

@@ -1,6 +1,7 @@
 // 효과 팝업: 앞으로·뒤로 가기와 쉬기를 잠깐 보여 주고 저절로 닫힌다.
 import { html } from '../lib.js';
-import { KINDS, chipStyle } from './kinds.js';
+import { CELL_LOOK } from '../scene/looks.js';
+import { KINDS } from './kinds.js';
 
 const cellName = (n, goal) => (n === 0 ? '출발' : n === goal ? '골' : n + '번 칸');
 
@@ -23,10 +24,11 @@ export const restingNotice = (person, left) => ({
 
 export function EffectPopup({ notice }) {
   const { tone, title, sub } = notice;
+  const look = CELL_LOOK[tone];
   return html`
     <div className="overlay is-light">
-      <div className="dialog effect-dialog" role="status" aria-label=${KINDS[tone].name}>
-        <span className="chip" style=${chipStyle(tone)}>${KINDS[tone].name}</span>
+      <div className="dialog effect-dialog" role="status" aria-label=${KINDS[tone].name} style=${{ background: look.bg, color: look.fg, '--rim': look.bd, '--side': look.side }}>
+        <span className="chip" style=${{ background: look.side, color: '#FFFFFF' }}>${KINDS[tone].name}</span>
         <h2 className="effect-title">${title}</h2>
         <p className="effect-sub">${sub}</p>
       </div>

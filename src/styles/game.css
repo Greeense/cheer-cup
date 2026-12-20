@@ -43,7 +43,7 @@
 .brand small {
   display: block;
   font-size: 26px;
-  color: var(--muted);
+  color: var(--on-sky);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -65,11 +65,16 @@
   padding: 0 20px;
   border-radius: 24px;
   background: #ffffff;
-  border: 3px solid var(--line);
+  box-shadow: 0 6px 0 var(--side);
 }
+/* 지금 차례: 그 사람의 컵 색으로 칠한다 (--me, --me-side는 TurnList.js가 넣는다) */
 .turn.is-current {
-  background: var(--red-tint);
-  border-color: var(--red);
+  background: var(--me);
+  box-shadow: 0 6px 0 var(--me-side);
+  color: #ffffff;
+}
+.turn.is-current .turn-num {
+  color: #ffffff;
 }
 .turn-num {
   width: 30px;
@@ -94,7 +99,7 @@
   color: var(--muted);
 }
 .turn.is-current .turn-text small {
-  color: var(--red-dark);
+  color: #ffffff;
   font-weight: 700;
 }
 
@@ -116,9 +121,10 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  border-radius: 32px;
+  border-radius: 40px;
   overflow: hidden;
-  background: #dce8f4;
+  background: #d3e8cf;
+  box-shadow: 0 0 0 10px #ffffff, 0 12px 0 10px var(--side);
 }
 .board-view,
 .board-view canvas {
@@ -179,8 +185,9 @@
   transform: translateX(-50%);
   padding: 20px 44px;
   border-radius: 999px;
-  background: rgba(31, 36, 48, 0.88);
-  color: #ffffff;
+  background: #ffffff;
+  box-shadow: 0 8px 0 var(--side);
+  color: var(--ink);
   font-size: 42px;
   white-space: nowrap;
 }
@@ -196,7 +203,7 @@
 }
 
 /* 순서 목록에서 쉬는 사람 */
-.turn.is-resting .turn-text small {
+.turn.is-resting:not(.is-current) .turn-text small {
   color: #5b2e9e;
   font-weight: 700;
 }

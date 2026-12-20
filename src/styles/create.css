@@ -24,7 +24,7 @@
   margin-left: 12px;
   font-size: 28px;
   font-weight: 400;
-  color: var(--muted);
+  color: var(--on-sky);
 }
 
 .map-tiles {
@@ -35,7 +35,7 @@
   position: relative;
   flex: 1;
   padding: 0 0 10px;
-  border: 4px solid #c9d0dc;
+  border: 6px solid #ffffff;
   border-radius: 24px;
   background: #ffffff;
   font-size: 30px;
@@ -43,9 +43,8 @@
   cursor: pointer;
 }
 .map-tile.is-on {
-  border-color: var(--red);
-  background: var(--red-tint);
-  color: var(--red-dark);
+  border-color: var(--yellow);
+  background: var(--yellow);
   font-weight: 700;
 }
 .map-tile svg {
@@ -115,12 +114,12 @@
   margin: 0;
   font-size: 28px;
   line-height: 1.35;
-  color: var(--muted);
+  color: var(--on-sky);
   word-break: keep-all;
   text-wrap: balance;
 }
 .people-head .is-problem {
-  color: var(--red-dark);
+  color: #9c1f00;
   font-weight: 700;
 }
 .stepper {
@@ -128,9 +127,9 @@
   display: flex;
   align-items: center;
   height: 100px;
-  border: 3px solid #c9d0dc;
   border-radius: 28px;
   background: #ffffff;
+  box-shadow: 0 8px 0 var(--side);
 }
 .stepper button {
   width: 100px;
@@ -174,8 +173,8 @@
   gap: 14px;
   padding: 0 12px 0 24px;
   border-radius: 32px;
-  border: 3px solid var(--line);
   background: #ffffff;
+  box-shadow: 0 8px 0 var(--side);
 }
 .person-num {
   position: absolute;
@@ -198,9 +197,9 @@
   height: 112px;
   flex: none;
   padding: 0;
-  border: 4px dashed #a3abba;
+  border: 4px dashed #74b9de;
   border-radius: 50%;
-  background: #f4f6fa center / cover no-repeat;
+  background: var(--pale) center / cover no-repeat;
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -225,7 +224,7 @@
   padding: 0;
   border: none;
   border-radius: 28px;
-  background: #eaf4e4;
+  background: #c9ecb4;
   overflow: hidden;
   cursor: pointer;
 }
@@ -239,10 +238,10 @@
 .person-add {
   width: 100%;
   height: 100%;
-  border: 4px dashed #c9d0dc;
+  border: 5px dashed #ffffff;
   border-radius: 32px;
-  background: none;
-  color: var(--muted);
+  background: rgba(255, 255, 255, 0.25);
+  color: var(--on-sky);
   font-size: 38px;
   display: flex;
   align-items: center;
@@ -274,7 +273,7 @@
   height: 100%;
   flex: none;
   border-radius: 36px;
-  background: #e6f1fb;
+  background: #9fdcf7;
 }
 .cup-options {
   flex: 1;
@@ -326,7 +325,7 @@
   padding: 0 8px;
   border: 4px solid transparent;
   border-radius: 24px;
-  background: var(--page);
+  background: var(--pale);
   font-size: 33px;
   white-space: nowrap;
   display: flex;
@@ -343,8 +342,8 @@
   border: 2px solid rgba(31, 36, 48, 0.2);
 }
 .cup-drink.is-on {
-  border-color: var(--ink);
-  background: #ffffff;
+  border-color: var(--yellow-side);
+  background: var(--yellow);
   font-weight: 700;
 }
 .cup-photo {
@@ -390,9 +389,9 @@
 .cards-tabs button {
   width: 250px;
   height: 76px;
-  border: 3px solid #c9d0dc;
+  border: 3px solid var(--pale);
   border-radius: 22px;
-  background: #ffffff;
+  background: var(--pale);
   color: var(--ink);
   font: inherit;
   font-size: 34px;
@@ -425,7 +424,7 @@
 }
 .cards-table th {
   height: 52px;
-  background: var(--ink);
+  background: var(--card);
   color: #ffffff;
   font-size: 28px;
 }
@@ -448,15 +447,15 @@
 .cards-table td b {
   padding: 2px 18px;
   border-radius: 999px;
-  background: var(--red-tint);
-  color: var(--red-dark);
+  background: var(--yellow);
+  color: var(--ink);
 }
 /* 줄 어디를 눌러도 고치는 창이 열린다 */
 .cards-table tbody tr {
   cursor: pointer;
 }
 .cards-table tbody tr:active {
-  background: var(--page);
+  background: var(--pale);
 }
 .cards-table td button {
   width: 100%;
@@ -478,7 +477,7 @@
 }
 .cards-table td button svg {
   flex: none;
-  color: #8c95a8;
+  color: #5f9ec4;
 }
 .cards-table .is-changed td button,
 .cards-table .is-changed td button svg,
@@ -537,9 +536,9 @@
   max-width: 130px;
   height: 92px;
   padding: 0;
-  border: 3px solid #c9d0dc;
+  border: 3px solid var(--pale);
   border-radius: 22px;
-  background: #ffffff;
+  background: var(--pale);
   color: var(--ink);
   font: inherit;
   font-size: 34px;

@@ -31,7 +31,7 @@
   margin: 0;
   word-break: keep-all;
   font-size: 48px;
-  color: var(--muted);
+  color: var(--on-sky);
 }
 .waiting-buttons {
   display: flex;
@@ -68,8 +68,16 @@
 .seat {
   padding-left: 40px;
   border-radius: 40px;
-  border: 3px solid var(--line);
   background: #ffffff;
+  box-shadow: 0 10px 0 var(--side);
+}
+/* 첫 차례 자리 */
+.seat:first-child {
+  background: var(--yellow);
+  box-shadow: 0 10px 0 var(--yellow-side);
+}
+.seat:first-child b {
+  color: var(--ink);
 }
 .seat b {
   font-size: 84px;
