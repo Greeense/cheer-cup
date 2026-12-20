@@ -87,6 +87,7 @@ export class BoardScene {
     this.dust.visible = false;
     this.scene.add(this.dust);
 
+    this.sound = () => {}; // 발소리와 놀라는 소리를 낼 때 부른다: sound('foot'), sound('wow'). 게임 화면이 진짜 소리로 바꿔 끼운다
     this.moveStyle = 'run'; // 'run' 달리기, 'hop' 폴짝폴짝 (맵 미리보기에서 견줘 볼 때만)
     this.order = players.map((p) => p.id);
     this.pawns = new Map();
@@ -215,6 +216,7 @@ export class BoardScene {
     pawn.back = path[0] < pawn.cell;
     if (pawn.back) {
       const here = pawn.root.position.clone();
+      this.sound('wow');
       await this.animate(pawn, { from: here, to: here, time: 0.5, height: 0.5, wow: true });
     }
     for (const [k, cell] of path.entries()) {
@@ -292,7 +294,8 @@ export class BoardScene {
     const step = Math.floor(pawn.stride / Math.PI);
     pawn.stride += Math.hypot(p.x - before.x, p.z - before.z) * STRIDE * (pawn.back ? -1 : 1);
     pawn.leap = 0.16 * Math.sin(Math.PI * THREE.MathUtils.clamp((u - 0.3) / 0.4, 0, 1));
-    if (Math.floor(pawn.stride / Math.PI) !== step) { // 발을 디딜 때마다 먼지
+    if (Math.floor(pawn.stride / Math.PI) !== step) { // 발을 디딜 때마다 발소리와 먼지
+      this.sound('foot');
       for (let i = 0; i < 3; i++) this.puffs.push({ at: p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.05, 0.05 + Math.random() * 0.2)), age: 0, size: 0.05 + Math.random() * 0.07 });
       this.puffs = this.puffs.slice(-PUFFS);
     }

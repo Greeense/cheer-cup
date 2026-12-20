@@ -310,6 +310,99 @@ const MARSHMALLOWS = [
   { at: [0.12, 0.065, 0.14], rot: [1.2, 0, -0.65] },
 ];
 
+// 딸기: 어깨는 통통하고 끝은 뾰족하다. 꼭지가 위(+y), 끝이 아래(-y). 길이는 1이고 쓸 때 줄인다.
+const BERRY = [[0, -0.5], [0.05, -0.485], [0.13, -0.42], [0.22, -0.3], [0.3, -0.15], [0.36, 0.02], [0.385, 0.16], [0.365, 0.29], [0.29, 0.385], [0.17, 0.42], [0.06, 0.4], [0, 0.385]];
+const berryCurve = new THREE.SplineCurve(BERRY.map(([x, y]) => new THREE.Vector2(x, y)));
+
+// 씨가 박힌 자리: 꼭지 쪽부터 끝까지 빙글빙글 돌며 고르게
+const SEEDS = Array.from({ length: 34 }, (_, i) => {
+  const u = 0.13 + 0.64 * Math.sqrt((i + 0.5) / 34);
+  return { p: berryCurve.getPoint(u), along: berryCurve.getTangent(u), a: i * 2.39996 };
+});
+
+// 딸기 몸: 씨 자리가 살짝 파이고, 꼭지 둘레는 조금 연하다
+function berryGeometry() {
+  const g = new THREE.LatheGeometry(berryCurve.getPoints(30).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y)), 48);
+  const seeds = SEEDS.map(({ p, a }) => new THREE.Vector3(Math.sin(a) * p.x, p.y, Math.cos(a) * p.x));
+  const red = new THREE.Color('#E01F35');
+  const deep = new THREE.Color('#B5122A');
+  const pale = new THREE.Color('#F5715F');
+  const pos = g.attributes.position;
+  const v = new THREE.Vector3();
+  const col = [];
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const near = Math.min(...seeds.map((s) => s.distanceTo(v)));
+    const pit = 1 - THREE.MathUtils.smoothstep(near, 0.02, 0.075);
+    const c = red.clone().lerp(pale, THREE.MathUtils.smoothstep(v.y, 0.3, 0.42) * 0.8).lerp(deep, pit * 0.55);
+    v.x *= 1 - pit * 0.05;
+    v.z *= 1 - pit * 0.05;
+    pos.setXYZ(i, v.x, v.y, v.z);
+    col.push(c.r, c.g, c.b);
+  }
+  g.computeVertexNormals();
+  // 한 바퀴 돌아 만나는 곳에 줄이 생기지 않게, 첫 줄과 마지막 줄의 빛 방향을 맞춘다
+  const n = g.attributes.normal;
+  const row = pos.count / 49;
+  for (let j = 0; j < row; j++) {
+    const k = pos.count - row + j;
+    v.set(n.getX(j) + n.getX(k), n.getY(j) + n.getY(k), n.getZ(j) + n.getZ(k)).normalize();
+    n.setXYZ(j, v.x, v.y, v.z);
+    n.setXYZ(k, v.x, v.y, v.z);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+
+// 꼭지 잎 하나: 바깥쪽 끝이 뾰족하고 딸기 어깨를 따라 내려온다. flick은 끝이 위로 말리는 정도
+function sepalGeometry(flick) {
+  const g = sphere(1, 12);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = (p.getX(i) + 1) / 2;
+    p.setXYZ(i, t * 0.43, p.getY(i) * 0.014 - 0.15 * t ** 4 + flick * t ** 3, p.getZ(i) * 0.1 * (1 - t * t * 0.8));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// 딸기 한 알: 몸, 씨, 꼭지 잎, 짧은 줄기
+function wholeBerry() {
+  const up = new THREE.Vector3(0, 1, 0);
+  return [
+    part(berryGeometry(), '#FFFFFF'),
+    ...SEEDS.map(({ p, along, a }) => {
+      const s = part(sphere(1, 8), '#FFD66B', { scale: [0.014, 0.026, 0.012] });
+      const dir = new THREE.Vector3(Math.sin(a) * along.x, along.y, Math.cos(a) * along.x).normalize();
+      s.geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir)).translate(Math.sin(a) * p.x * 0.985, p.y, Math.cos(a) * p.x * 0.985);
+      return s;
+    }),
+    ...Array.from({ length: 8 }, (_, k) => part(sepalGeometry(k % 2 ? 0 : 0.1), k % 2 ? '#3F9A3F' : '#57B14B', { at: [0, k % 2 ? 0.445 : 0.46, 0], rot: [0, (k / 8) * Math.PI * 2 + 0.2, 0] })),
+    part(new THREE.CylinderGeometry(0.022, 0.03, 0.15, 8), '#6FBF56', { at: [0.012, 0.49, 0], rot: [0, 0, -0.16] }),
+  ];
+}
+
+// 반으로 자른 딸기: 자른 면(+z)에 연한 속이 보인다
+function halfBerry() {
+  const line = berryCurve.getPoints(30);
+  const face = (k, y) => new THREE.ShapeGeometry(new THREE.Shape([...line.map((p) => [p.x, p.y]), ...line.slice(1, -1).reverse().map((p) => [-p.x, p.y])].map(([x, yy]) => new THREE.Vector2(x * k, (yy + y) * k - y))));
+  const back = new THREE.LatheGeometry(line.map((p) => new THREE.Vector2(Math.max(0, p.x), p.y)), 24, Math.PI / 2, Math.PI);
+  return [
+    part(back, '#E01F35'),
+    part(face(1, 0), '#E01F35'),
+    part(face(0.88, -0.02), '#F8828A', { at: [0, 0, 0.004] }),
+    part(face(0.62, -0.06), '#FFC4C0', { at: [0, 0, 0.008] }),
+    part(face(0.3, -0.12), '#FFF1EA', { at: [0, 0, 0.012] }),
+  ];
+}
+
+// 여러 조각으로 된 것을 한꺼번에 줄이고 돌려서 자리에 놓는다
+function place(parts, { at, rot, size }) {
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(size, size, size));
+  parts.forEach((x) => x.geo.applyMatrix4(m));
+  return parts;
+}
+
 // 내용물. 원점은 내용물 윗면의 가운데. 앞쪽(+z)이 화면에서 아래다.
 const FILLINGS = {
   coffee: () => [
@@ -359,12 +452,10 @@ const FILLINGS = {
     return list;
   },
   strawberry: () => [
-    part(disc(FILL_RADIUS), '#F7A9BC'),
-    part(sphere(1, 20), '#E0263F', { at: [0.02, 0.1, 0.05], scale: [0.17, 0.2, 0.17] }),
-    ...[0, 1, 2, 3, 4].map((k) => {
-      const a = (k / 5) * Math.PI * 2;
-      return part(sphere(1, 10), '#3F9448', { at: [0.02 + Math.cos(a) * 0.08, 0.285, 0.05 + Math.sin(a) * 0.08], rot: [0, -a, -0.35], scale: [0.09, 0.016, 0.035] });
-    }),
+    part(disc(FILL_RADIUS), '#FBC6D2'),
+    part(disc(FILL_RADIUS * 0.9), '#F7A9BC', { at: [0, 0.004, 0] }),
+    ...place(wholeBerry(), { at: [-0.12, 0.13, -0.02], rot: [-0.8, 0, 0.28], size: 0.52 }),
+    ...place(halfBerry(), { at: [0.235, 0.075, 0.09], rot: [-1.28, 0, -0.5], size: 0.36 }),
   ],
   cocoa: () => [
     part(disc(FILL_RADIUS), '#8A5536'),

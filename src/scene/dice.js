@@ -23,6 +23,9 @@ const THROW_MIN = 10; // 던지는 빠르기 (1초에 움직이는 거리)
 const THROW_MAX = 30;
 const STILL = 3; // 이보다 느리게 놓으면 (톡 누르기 포함) 아무 방향으로나 가볍게 굴린다
 const STEP = 1 / 120;
+const HOPS = 3.5; // 굴러가며 통통 튀는 횟수
+const BOUNCES = [1, 2, 3, 3.5].map((n) => n / HOPS); // 튀다가 바닥에 닿는 때 (굴러가는 시간을 1로)
+const EDGE = 1.9; // 이만큼 굴러갈 때마다 모서리가 바닥에 닿는다
 const FRONT_TIME = 0.55; // 멈춘 뒤 나온 숫자 면을 화면 가운데 정면으로 가져오는 시간 (초)
 const FRONT_SIZE = 1.8; // 정면으로 보여 줄 때의 크기
 
@@ -59,6 +62,8 @@ export function planThrow({ from, velocity, limit, end, random = Math.random }) 
   const p = { x: from.x, y: from.y };
   const dir = { x: Math.cos(angle), y: Math.sin(angle) };
   const spots = [{ ...p }];
+  const hits = []; // 부딪히는 소리가 날 때: { t: 몇 초, power: 세기 0~1 }
+  let rolled = 0;
   const turns = [];
   for (let k = 0; k < count; k++) {
     const s = speed * (1 - (k + 0.5) / count) * STEP;
@@ -69,14 +74,23 @@ export function planThrow({ from, velocity, limit, end, random = Math.random }) 
         const wall = Math.sign(p[a]) * limit[a];
         p[a] = clamp(2 * wall - p[a], -limit[a], limit[a]);
         dir[a] = -Math.sign(wall) * Math.abs(dir[a]);
+        hits.push({ t: k * STEP, power: 0.9 });
       }
+    }
+    // 굴러가며 모서리가 바닥에 닿을 때마다 (느려질수록 뜸하고 작게)
+    rolled += s;
+    if (rolled > EDGE) {
+      rolled = 0;
+      hits.push({ t: k * STEP, power: 0.25 + 0.4 * (1 - k / count) });
     }
     spots.push({ ...p });
   }
   const rots = new Array(count + 1);
   rots[count] = end.clone();
   for (let k = count - 1; k >= 0; k--) rots[k] = turns[k].invert().multiply(rots[k + 1]).normalize();
-  return { time, spots, rots };
+  for (const u of BOUNCES) hits.push({ t: u * time, power: Math.max(0.35, 1 - u) });
+  hits.sort((x, y) => x.t - y.t);
+  return { time, spots, rots, hits };
 }
 
 export class DiceView {
@@ -122,6 +136,7 @@ export class DiceView {
     this.velocity = { x: 0, y: 0 };
     this.limit = { x: 5, y: 2.5 };
     this.value = value;
+    this.onHit = null; // 주사위가 부딪힐 때마다 부른다 (세기 0~1). 소리를 내려고 쓴다
 
     this.timer = new THREE.Timer();
     this.renderer.setAnimationLoop((time) => this.tick(time));
@@ -231,6 +246,9 @@ export class DiceView {
     } else if (this.mode === 'rolling') {
       a.t = Math.min(a.time, a.t + dt);
       const u = a.t / a.time;
+      let hit = 0; // 한 번에 여러 번 부딪혔으면 가장 센 것만
+      while (a.hits.length && a.hits[0].t <= a.t) hit = Math.max(hit, a.hits.shift().power);
+      if (hit) this.onHit?.(hit);
       const k = Math.min(a.spots.length - 1, Math.round(a.t / STEP));
       // 잡고 있던 모습에서 미리 계산한 회전으로 처음 절반 동안 부드럽게 이어진다
       const blend = a.start.clone().slerp(a.rots[0], smooth(Math.min(1, u / 0.5)));
@@ -238,7 +256,7 @@ export class DiceView {
       // 모서리가 판을 뚫지 않게 높이를 맞추고, 처음에는 통통 튄다
       const m = new THREE.Matrix4().makeRotationFromQuaternion(cube.quaternion).elements;
       const corner = SIZE * ((1 - ROUND) * (Math.abs(m[2]) + Math.abs(m[6]) + Math.abs(m[10])) + ROUND);
-      const hop = Math.abs(Math.sin(u * Math.PI * 3.5)) * 1.5 * (1 - u) * (1 - u);
+      const hop = Math.abs(Math.sin(u * Math.PI * HOPS)) * 1.5 * (1 - u) * (1 - u);
       const drop = a.lift * Math.max(0, 1 - u * 6);
       cube.position.set(a.spots[k].x, a.spots[k].y, corner - SIZE + hop + drop);
       if (u >= 1) this.finish('landed');

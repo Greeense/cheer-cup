@@ -3,6 +3,7 @@ import { html, useState } from '../lib.js';
 import { HomeScene } from '../scene/home.js';
 import { SceneCanvas } from '../components/SceneCanvas.js';
 import { RulesPopup } from '../components/RulesPopup.js';
+import { SoundButton } from '../components/SoundButton.js';
 import { Icon } from '../components/icons.js';
 import { samplePlayers } from '../data/players.js';
 
@@ -37,6 +38,7 @@ export function Home({ map, cells, savedCount, quality, onNew, onContinue }) {
           게임 방법
         </button>
       </nav>
+      <${SoundButton} className="home-sound" />
       <p className="home-note">마우스나 터치로 진행해요 · 방은 이 기기에만 저장돼요</p>
       ${rules && html`<${RulesPopup} cells=${cells} onClose=${() => setRules(false)} />`}
     </div>

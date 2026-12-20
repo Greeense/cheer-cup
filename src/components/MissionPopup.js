@@ -3,8 +3,9 @@
 //   하는 중: 60초 카운트다운과, 영상 재생기 모양의 초기화 · 멈춤(멈춘 동안에는 다시) 버튼. 일찍 다 했으면 "미션 완료"
 //   끝난 뒤: "미션 종료"를 눌러야 닫힌다. 초기화를 누르면 처음부터 다시 셀 수 있다.
 // "미션 완료"나 "미션 종료"를 누르면 다음 사람 차례로 넘어간다.
-import { html, useState, useEffect } from '../lib.js';
+import { html, useState, useEffect, useRef } from '../lib.js';
 import { missionLeft, missionPaused, missionReady } from '../game/game.js';
+import { play } from '../sound/sound.js';
 import { CardFace } from './CardFace.js';
 import { Medal } from './TurnList.js';
 import { PauseIcon, PlayIcon, ResetIcon } from './icons.js';
@@ -25,6 +26,16 @@ export function MissionPopup({ room, people, doer, onStart, onPause, onResume, o
     const timer = setInterval(() => redrawScreen((n) => n + 1), 200);
     return () => clearInterval(timer);
   }, [running]);
+
+  // 남은 5초부터 1초마다 똑, 다 되면 땡땡땡. 세는 중에 초가 줄었을 때만 낸다 (화면을 다시 열거나 멈춰 둔 동안에는 조용히)
+  const before = useRef({ left, running });
+  useEffect(() => {
+    const was = before.current;
+    before.current = { left, running };
+    if (!was.running || left >= was.left) return;
+    if (over) play('over');
+    else if (running && left <= 5) play('tick', { left });
+  }, [left, running]);
 
   const RoundButton = (label, look, Icon, onClick, disabled = false) => html`
     <button type="button" className=${'btn round-btn ' + look} aria-label=${label} onClick=${onClick} disabled=${disabled}><${Icon} size=${108} /></button>

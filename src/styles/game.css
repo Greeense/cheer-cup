@@ -151,6 +151,12 @@
   gap: 14px;
   padding: 0 32px 0 26px;
 }
+/* 나가기 버튼 바로 옆 */
+.map-btn.game-sound {
+  left: 254px;
+  right: auto;
+  padding: 0;
+}
 
 .roll-btn {
   position: absolute;

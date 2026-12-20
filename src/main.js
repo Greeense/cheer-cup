@@ -20,6 +20,7 @@ import { Result } from './pages/Result.js';
 import { samplePlayers } from './data/players.js';
 import { MAPS } from './data/maps.js';
 import { fontReady } from './scene/looks.js';
+import { mountSound } from './sound/sound.js';
 
 const params = new URLSearchParams(location.search);
 const quality = params.get('quality') === 'low' ? 'low' : 'high';
@@ -172,6 +173,7 @@ function showError(stage, text) {
 addLog(openRoomId(), [['켬', '화면 ' + innerWidth + '×' + innerHeight + (openRoomId() ? ', 하던 방으로 돌아옴' : '') + ', ' + navigator.userAgent]]);
 const stage = document.getElementById('stage');
 mountStage(stage);
+mountSound();
 if (!hasWebGL()) {
   showError(stage, '이 브라우저는 3D 그림(WebGL)을 그릴 수 없어요. 최신 크롬·엣지·사파리로 열어 주세요.');
 } else {

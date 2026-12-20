@@ -18,6 +18,8 @@ import { EffectPopup, effectNotice, restingNotice } from '../components/EffectPo
 import { GoalPopup } from '../components/GoalPopup.js';
 import { AskPopup } from '../components/AskPopup.js';
 import { HomeIcon } from '../components/icons.js';
+import { SoundButton } from '../components/SoundButton.js';
+import { play, played } from '../sound/sound.js';
 
 const INTRO_MS = 2000; // 시작할 때 맵 전체를 보여 주는 시간
 const RESULT_MS = 1300; // 나온 숫자 면을 정면으로 돌린 뒤 보여 주는 시간
@@ -79,8 +81,10 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
   // 3D 장면이 준비되면: 맵 전체를 2초쯤 보여 준 뒤 첫 사람 말로 다가간다
   const onReady = (scene) => {
     sceneRef.current = scene;
+    scene.sound = play; // 발소리와 깜짝 놀라는 소리
     scene.overview();
     scene.snap();
+    if (!resumed) play('cheers');
     pause(INTRO_MS).then(() => {
       const turn = currentPlayer(start).id;
       scene.setTurn(turn);
@@ -124,6 +128,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     setDice({ phase: 'rolling', value: r.value });
     await diceRef.current?.roll(r.value);
     setDice({ phase: 'result', value: r.value });
+    play('number');
     await diceRef.current?.showFront();
     await pause(RESULT_MS);
     setDice(null);
@@ -142,16 +147,21 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     if (next === there) return endTurn(there); // 빈칸처럼 더 할 일이 없는 칸
     keep(next);
     if (next.effect) return playEffect(next);
+    play('mission');
     setRoom(next);
     return setCard({ step: 'draw' });
   };
 
   // 말을 칸 목록대로 움직인다. 화면은 그 말을 따라간다.
-  const walk = async (id, path) => {
+  const walk = async (id, path, back = false) => {
     const scene = sceneRef.current;
+    let k = 0;
     scene.follow(id);
     setOverview(false);
-    await scene.movePawn(id, path, (cell) => setLive((m) => ({ ...m, [id]: cell })));
+    await scene.movePawn(id, path, (cell) => {
+      play('cell', { k: k++, back });
+      setLive((m) => ({ ...m, [id]: cell }));
+    });
   };
 
   // 누가 골인: 맵 전체를 보여 준 뒤 골인 화면
@@ -164,6 +174,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     setOverview(true);
     await pause(1200);
     setGoalShown(true);
+    play('goal');
   };
 
   // 차례 넘기기: 쉬는 사람은 "쉬는 중"을 잠깐 보여 주고 건너뛴다
@@ -178,6 +189,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
       scene.follow(s.playerId);
       setRestingId(s.playerId);
       setNotice(restingNotice(personOf(s.playerId), s.left));
+      play('rest');
       await pause(EFFECT_MS);
     }
     setNotice(null);
@@ -186,6 +198,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     scene.setTurn(nid);
     scene.follow(nid);
     setBusy(false);
+    play('turn');
   };
 
   // 효과 보여 주기: 팝업을 잠깐 보여 준 뒤 → 앞으로·뒤로면 말을 옮기고 선 칸의 일을 이어서 하고, 쉬기면 다음 사람.
@@ -198,10 +211,11 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     if (e.path) sceneRef.current.follow(e.playerId);
     setOverview(false);
     setNotice(effectNotice(e, personOf(e.playerId), goalIndex(next)));
+    play(e.kind);
     await pause(EFFECT_MS);
     setNotice(null);
     if (e.path?.length) {
-      await walk(e.playerId, e.path);
+      await walk(e.playerId, e.path, e.kind === 'back');
       return next.phase === 'finished' ? finish(next) : arrive(next);
     }
     return endTurn(next);
@@ -224,8 +238,10 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     }
     setRoom(keep(dealt));
     setCard({ step: 'shuffle' });
+    play('shuffle');
     await pause(SHUFFLE_MS);
     setCard({ step: 'pick' });
+    play('spread');
   };
 
   const draw = () => spread(dealCards(roomRef.current));
@@ -242,6 +258,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
   const pick = async (index) => {
     const next = keep(pickCard(roomRef.current, index));
     setCard({ step: 'flip', picked: index });
+    play('flip');
     await pause(FLIP_MS);
     setCard(null);
     setRoom(next);
@@ -263,6 +280,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
       nextDice: (v) => (forceRef.current = v),
       nextCards: (ids) => (forceCardsRef.current = ids),
       state: () => ({ dice, card, notice, restingId, busy, overview, intro, goalShown }),
+      played: () => [...played], // 최근에 낸 소리 이름
     };
   }
 
@@ -286,6 +304,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
         html`<button type="button" className="btn btn-white map-btn exit-btn" onClick=${() => setLeaving(true)} disabled=${popupOpen}>
           <${HomeIcon} size=${46} />나가기
         </button>`}
+        <${SoundButton} className="map-btn game-sound" />
         ${!intro &&
         !finished &&
         html`<button type="button" className="btn btn-white map-btn" onClick=${toggleOverview} disabled=${popupOpen}>
@@ -326,12 +345,18 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
         room=${room}
         people=${people}
         doer=${personOf(room.doerId)}
-        onStart=${timer((r) => startMission(r))}
+        onStart=${() => {
+          play('start');
+          timer((r) => startMission(r))();
+        }}
         onPause=${timer((r) => pauseMission(r))}
         onResume=${timer((r) => resumeMission(r))}
         onReset=${timer((r) => resetMission(r))}
         onRedraw=${redraw}
-        onEnd=${() => endTurn(roomRef.current)}
+        onEnd=${() => {
+          play('done');
+          endTurn(roomRef.current);
+        }}
       />`}
       ${notice && html`<${EffectPopup} notice=${notice} />`}
       ${leaving &&

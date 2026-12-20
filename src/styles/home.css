@@ -65,6 +65,11 @@
   pointer-events: none; /* 아래쪽이 버튼과 겹친다. 장식이 터치를 가로채지 않게 */
 }
 
+.home-sound {
+  top: 44px;
+  right: 56px;
+}
+
 .home-menu {
   flex: none;
   display: flex;

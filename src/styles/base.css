@@ -119,6 +119,18 @@ button {
   background: var(--pale);
 }
 
+/* 소리 켜기·끄기: 네모난 그림 버튼. 꺼져 있으면 그림이 흐리다 */
+.sound-btn {
+  position: absolute;
+  width: 100px;
+  height: 84px;
+  padding: 0;
+  border-radius: 24px;
+}
+.sound-btn[aria-pressed='false'] svg {
+  opacity: 0.45;
+}
+
 /* 글자 입력 칸 (방 제목, 비밀번호, 참가자 이름) */
 .field {
   width: 100%;

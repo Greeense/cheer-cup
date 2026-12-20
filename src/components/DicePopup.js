@@ -3,6 +3,7 @@
 import { html, useEffect, useRef, useState } from '../lib.js';
 import { DiceView } from '../scene/dice.js';
 import { pixelRatio, onStageResize } from '../stage.js';
+import { play } from '../sound/sound.js';
 import { Medal } from './TurnList.js';
 
 const josa = (v) => (v === 2 || v === 4 || v === 5 ? '가' : '이');
@@ -15,6 +16,7 @@ export function DicePopup({ person, phase, value, onRoll, viewRef, quality }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     const view = new DiceView(canvas, { quality });
+    view.onHit = (power) => play('dice', { power });
     const fit = () => view.setSize(canvas.clientWidth, canvas.clientHeight, pixelRatio(quality));
     fit();
     const off = onStageResize(fit);
@@ -32,6 +34,7 @@ export function DicePopup({ person, phase, value, onRoll, viewRef, quality }) {
     pointer.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId); // 주사위 밖이나 창 밖으로 나가도 계속 잡고 있게
     setHeld(true);
+    play('grab');
   };
   const drag = (e) => {
     if (e.pointerId === pointer.current) viewRef.current?.drag(e.clientX, e.clientY);
