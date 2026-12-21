@@ -5,7 +5,7 @@ import { drawTargets, refitTargets, MIN_PLAYERS, MAX_PLAYERS } from '../game/gam
 import { defaultTitle, lang, t } from '../lang/lang.js';
 import { closePictures } from '../scene/cupView.js';
 import { MAPS } from '../data/maps.js';
-import { startCup } from '../data/players.js';
+import { inkOn, startCup } from '../data/players.js';
 import { PhotoPicker } from '../components/PhotoPicker.js';
 import { CupPicker, CupPicture } from '../components/CupPicker.js';
 import { CardSettings } from '../components/CardSettings.js';
@@ -120,7 +120,7 @@ export function CreateRoom({ draft, setDraft, quality, onCreate, onBack }) {
             const ring = { borderColor: p.photo ? p.color : undefined, backgroundImage: p.photo ? 'url(' + p.photo + ')' : undefined };
             return html`
               <li key=${num} className="person">
-                <span className="person-num" style=${{ background: p.color }}>${num}</span>
+                <span className="person-num" style=${{ background: p.color, color: inkOn(p.color) }}>${num}</span>
                 <${PhotoPicker}
                   className=${'person-photo' + (p.photo ? ' has-photo' : '')}
                   label=${t(p.photo ? '{n}번 사진 바꾸기' : '{n}번 사진 넣기', { n: num })}

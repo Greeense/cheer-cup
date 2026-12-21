@@ -67,14 +67,14 @@
   background: #ffffff;
   box-shadow: 0 6px 0 var(--side);
 }
-/* 지금 차례: 그 사람의 컵 색으로 칠한다 (--me, --me-side는 TurnList.js가 넣는다) */
+/* 지금 차례: 그 사람의 컵 색으로 칠한다 (--me, --me-side, --me-ink는 TurnList.js가 넣는다. 노랑·분홍은 글자가 진한 남색) */
 .turn.is-current {
   background: var(--me);
   box-shadow: 0 6px 0 var(--me-side);
-  color: #ffffff;
+  color: var(--me-ink, #ffffff);
 }
 .turn.is-current .turn-num {
-  color: #ffffff;
+  color: var(--me-ink, #ffffff);
 }
 .turn-num {
   width: 30px;
@@ -99,7 +99,7 @@
   color: var(--muted);
 }
 .turn.is-current .turn-text small {
-  color: #ffffff;
+  color: var(--me-ink, #ffffff);
   font-weight: 700;
 }
 

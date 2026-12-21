@@ -2,7 +2,7 @@
 // 색은 서로 겹치지 않는다. 다른 사람이 쓰는 색을 고르면 두 사람 색을 맞바꾼다 (CreateRoom.js).
 import { html, useEffect, useRef, useState } from '../lib.js';
 import { CupView, cupPicture } from '../scene/cupView.js';
-import { CUP_COLORS } from '../data/players.js';
+import { CUP_COLORS, inkOn } from '../data/players.js';
 import { DRINKS } from '../data/drinks.js';
 import { SceneCanvas } from './SceneCanvas.js';
 import { PhotoPicker } from './PhotoPicker.js';
@@ -51,7 +51,7 @@ export function CupPicker({ person, owners, quality, onChange, onColor, onError,
                     key=${c.color}
                     type="button"
                     className=${'cup-color' + (on ? ' is-on' : '')}
-                    style=${{ background: c.color }}
+                    style=${{ background: c.color, color: inkOn(c.color) }}
                     aria-label=${t(c.name) + (owner && !on ? ' ' + t('({n}번이 쓰는 색)', { n: owner }) : '')}
                     aria-pressed=${on}
                     onClick=${() => onColor(c)}

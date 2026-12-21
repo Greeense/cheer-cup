@@ -96,6 +96,7 @@ export class BoardScene {
       pawn.cell = p.position ?? 0;
       pawn.anim = null;
       pawn.arms = 0;
+      pawn.wig = 0; // 엉덩이 실룩실룩하는 정도
       Object.assign(pawn, { next: null, yaw: 0, running: 0, stride: 0, back: false, wow: 0, dodge: new THREE.Vector2() }); // 달릴 때: 들어가는 칸, 보는 쪽, 달리는 정도, 걸음, 뒷걸음질, 놀람, 비켜선 거리
       this.pawns.set(p.id, pawn);
       this.scene.add(pawn.root);
@@ -409,13 +410,15 @@ export class BoardScene {
       }
     }
 
-    // 팔과 눈: 점프할 때 팔을 번쩍 들고, 차례인 사람은 팔을 살랑살랑 흔든다. 가끔 눈을 깜빡인다.
+    // 팔과 눈: 점프할 때 팔을 번쩍 들고, 차례인 사람은 손을 허리에 얹은 채 엉덩이를 실룩실룩한다. 가끔 눈을 깜빡인다.
     for (const [id, pawn] of this.pawns) {
       const a = pawn.anim;
-      const want = a?.wow ? 1 : a && a.height > 0 ? 4 * a.t * (1 - a.t) : id === this.turnId ? 0.28 + 0.28 * Math.sin(now * 5) : 0;
+      const want = a?.wow ? 1 : a && a.height > 0 ? 4 * a.t * (1 - a.t) : 0;
       pawn.arms += (want - pawn.arms) * (1 - Math.exp(-dt * (a?.wow ? 45 : 18)));
       pawn.raiseArms(pawn.arms);
       this.poseRun(pawn, dt);
+      pawn.wig += ((id === this.turnId && !a && !pawn.running ? 1 : 0) - pawn.wig) * (1 - Math.exp(-dt * 8));
+      pawn.wiggle(pawn.wig, now);
       pawn.blink(now);
     }
 

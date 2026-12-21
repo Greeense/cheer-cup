@@ -157,7 +157,7 @@ export const EN = {
   '빨강': 'Red',
   '파랑': 'Blue',
   '초록': 'Green',
-  '갈색': 'Brown',
+  '노랑': 'Yellow',
   '보라': 'Purple',
   '청록': 'Teal',
   '분홍': 'Pink',

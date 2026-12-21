@@ -1,6 +1,6 @@
 // 3D 컵 말: 눈 달린 컵 + 팔다리. 컵 색과 담긴 내용물(drink)을 사람마다 다르게 할 수 있다.
 // 모두 간단한 도형을 코드로 만든다. 움직이지 않는 부분은 한 덩어리로 합쳐서 가볍게 그린다.
-// 장면은 root(자리), hop(점프), medal(카메라 쪽으로 돌리기)을 옮기고, 팔 들기·달리기·눈 깜빡임·자리에 맞추기(fit)를 부른다.
+// 장면은 root(자리), hop(점프), medal(카메라 쪽으로 돌리기)을 옮기고, 팔 들기·달리기·엉덩이 실룩(wiggle)·눈 깜빡임·자리에 맞추기(fit)를 부른다.
 // 쓰는 곳: 게임(scene.js), 홈 화면 장식(home.js), 컵 고르기(cupView.js)
 import * as THREE from 'three';
 import { medalTexture } from './textures.js';
@@ -18,6 +18,12 @@ const CURVE = 0.42; // 바닥에서 이 높이까지 둥글고, 그 위는 곧�
 const FILL = 0.66; // 내용물이 차 있는 높이 (컵 바닥부터)
 const FILL_RADIUS = 0.5;
 const LEAN = -0.14; // 머리를 살짝 뒤로 젖혀서, 위에서 내려다봐도 얼굴이 보이게
+
+// 엉덩이 실룩실룩: 컵 가운데쯤을 축으로 아래(몸통)를 좌우로 흔들고 살짝 비튼다. 다리는 발이 제자리에 있게 반대로 기운다
+const WIGGLE_AXIS = 1.0; // 흔드는 축의 높이 (이보다 아래가 크게 움직인다)
+const WIGGLE_TILT = 0.15; // 좌우로 기우는 정도
+const WIGGLE_TWIST = 0.2; // 좌우로 비트는 정도
+const WIGGLE_SPEED = Math.PI * 2 * 1.6; // 1초에 1.6번 왔다 갔다
 
 const CREAM = '#FFF8EC';
 
@@ -471,9 +477,14 @@ export function createCupPawn(player, renderer, quality = 'high') {
   const own = (x) => (keep.push(x), x);
   const root = new THREE.Group(); // 칸 위 위치 (장면이 옮김)
   const hop = new THREE.Group(); // 점프 높이와 눌림
+  const sway = new THREE.Group(); // 엉덩이 실룩실룩 (달리기와 따로 움직인다)
+  sway.position.y = WIGGLE_AXIS;
+  hop.add(sway);
   const body = new THREE.Group(); // 몸이 보는 쪽과 기울기 (메달은 돌지 않는다)
   body.rotation.order = 'YXZ';
-  hop.add(body);
+  body.position.y = -WIGGLE_AXIS;
+  const bodyAt = body.position.y;
+  sway.add(body);
   root.add(hop);
   const mat = own(
     quality === 'low'
@@ -548,7 +559,7 @@ export function createCupPawn(player, renderer, quality = 'high') {
   const q = new THREE.Quaternion();
   const run = (k, phase, back, wow) => {
     wide = wow;
-    body.position.y = 0.1 * k; // 다리를 쭉 뻗은 만큼 몸이 올라간다
+    body.position.y = bodyAt + 0.1 * k; // 다리를 쭉 뻗은 만큼 몸이 올라간다
     body.rotation.x = k * (back ? -0.13 + 0.05 * Math.sin(phase * 2) : -0.02 + 0.04 * Math.sin(phase * 2));
     body.rotation.z = k * 0.07 * Math.sin(phase); // 뒤뚱뒤뚱
     legBones.forEach(([hip, knee], i) => {
@@ -563,6 +574,19 @@ export function createCupPawn(player, renderer, quality = 'high') {
       arm.bones[0].scale.setScalar(1 + 0.3 * Math.max(0.5 * k, wow)); // 팔도 위에서 잘 보이게 조금 크게
       arm.bones.forEach((bone, j) => bone.quaternion.slerp(q.slerpQuaternions(a[j], b[j], swing), k));
     });
+  };
+  // 엉덩이 실룩실룩 (차례를 기다릴 때). k: 0 가만히 ~ 1 실룩, now: 장면이 시작한 뒤 흐른 시간(초)
+  let wiggled = false;
+  const wiggle = (k, now) => {
+    if (k < 0.001 && !wiggled) return;
+    wiggled = k >= 0.001;
+    const s = wiggled ? Math.sin(now * WIGGLE_SPEED) : 0;
+    const tilt = k * WIGGLE_TILT * s;
+    sway.rotation.z = tilt;
+    sway.rotation.y = k * WIGGLE_TWIST * s;
+    // 엉덩이가 옆으로 간 만큼 다리를 반대로 기울여서 발은 제자리
+    const lean = -Math.asin(Math.min(1, ((WIGGLE_AXIS - HIP[1]) * Math.sin(tilt)) / HIP[1])) - tilt;
+    legBones.forEach(([hip]) => (hip.rotation.z = lean));
   };
   // 몸이 보는 쪽 (0이면 화면 앞)
   const face = (angle) => (body.rotation.y = angle);
@@ -605,5 +629,5 @@ export function createCupPawn(player, renderer, quality = 'high') {
   medal.add(rim, front);
   hop.add(medal);
 
-  return { root, hop, medal, raiseArms, run, face, blink, jump, fit, dispose: () => keep.forEach((x) => x.dispose()) };
+  return { root, hop, medal, raiseArms, run, wiggle, face, blink, jump, fit, dispose: () => keep.forEach((x) => x.dispose()) };
 }

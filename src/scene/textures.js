@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { FONT, CELL_LOOK, cellLabel } from './looks.js';
 import { onLang } from '../lang/lang.js';
+import { inkOn } from '../data/players.js';
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -94,7 +95,7 @@ export function medalTexture(player, renderer, onUpdate) {
     if (img) {
       ctx.drawImage(img, 0, 0, S, S);
     } else {
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = inkOn(player.color); // 노랑·분홍 말은 진한 글자
       ctx.font = 'bold 150px ' + FONT;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

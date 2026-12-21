@@ -45,6 +45,7 @@ export class HomeScene {
       pawn.root.position.copy(this.board.cellTop(STANDS[i]));
       pawn.root.rotation.y = -TURN; // 말은 화면 앞쪽을 본다
       pawn.fit(0, 0.6);
+      pawn.medal.visible = false; // 홈 화면에서는 머리 위 글자(메달)를 보여 주지 않는다 (2026-12-21 승은 요청)
       this.table.add(pawn.root);
       return pawn;
     });
