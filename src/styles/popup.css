@@ -212,7 +212,7 @@
   font-size: 60px;
   font-weight: 700;
 }
-/* 미션 화면의 60초 카운트다운 (MissionPopup.js) */
+/* 미션 화면의 카운트다운 (MissionPopup.js). 시간을 넣은 카드에만 나온다 */
 .mission-timer {
   position: relative;
   width: 480px;
@@ -247,6 +247,9 @@
 .mission-left b {
   font-size: 200px;
   line-height: 1;
+}
+.mission-timer.is-long .mission-left b {
+  font-size: 160px; /* "2:30"은 초만 쓸 때보다 길다 */
 }
 .mission-timer.is-over .mission-left b {
   font-size: 150px;

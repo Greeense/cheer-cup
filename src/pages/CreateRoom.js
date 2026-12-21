@@ -1,4 +1,4 @@
-// 방 만들기: 제목, 비밀번호, 맵, 참가자(2~8명의 이름·사진·컵), 미션카드 설정(글과 지명). 시안은 design/CreateRoom.dc.html.
+// 방 만들기: 제목, 비밀번호, 맵, 참가자(2~8명의 이름·사진·컵), 미션카드 설정(글, 지명, 시간). 시안은 design/CreateRoom.dc.html.
 // 적던 것(draft)은 App이 들고 있어서, 홈에 갔다 와도 그대로 있다.
 import { html, useEffect, useState } from '../lib.js';
 import { drawTargets, refitTargets, MIN_PLAYERS, MAX_PLAYERS } from '../game/game.js';
@@ -165,7 +165,7 @@ export function CreateRoom({ draft, setDraft, quality, onCreate, onBack }) {
       ${cardsOpen &&
       html`<${CardSettings}
         cards=${draft.missions}
-        people=${people.slice(0, count).map((p, i) => ({ num: i + 1, name: p.name.trim() }))}
+        people=${people.slice(0, count).map((p, i) => ({ ...p, num: i + 1, name: p.name.trim() || i + 1 + '번' }))}
         onEdit=${editCard}
         onClose=${() => setCardsOpen(false)}
       />`}

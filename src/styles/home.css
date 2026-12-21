@@ -65,9 +65,15 @@
   pointer-events: none; /* 아래쪽이 버튼과 겹친다. 장식이 터치를 가로채지 않게 */
 }
 
-.home-sound {
+.home-settings {
+  position: absolute;
   top: 44px;
   right: 56px;
+  height: 96px;
+  padding: 0 38px 0 30px;
+  gap: 14px;
+  border-radius: 999px;
+  font-size: 42px;
 }
 
 .home-menu {

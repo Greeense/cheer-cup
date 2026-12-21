@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   createGame, rollDie, rollDice, nextTurn, currentPlayer, goalIndex,
-  applyCell, dealCards, pickCard, startMission, pauseMission, resumeMission, resetMission, missionPaused, missionReady, redrawCard, missionLeft, playerById, startGame, rankPlayers, upgradeRoom, CARD_TEXT_MAX, MAX_CELL_MOVES,
+  applyCell, dealCards, pickCard, startMission, pauseMission, resumeMission, resetMission, missionPaused, missionReady, redrawCard, missionLeft, playerById, startGame, rankPlayers, upgradeRoom, timeText, CARD_TEXT_MAX, MAX_CELL_MOVES, MISSION_TIMES,
 } from '../src/game/game.js';
 
 const load = (name) => JSON.parse(readFileSync(new URL('../src/data/' + name, import.meta.url), 'utf8'));
@@ -121,6 +121,8 @@ test('말 2개로 번갈아 굴리면 언젠가 골에 간다', () => {
 // ---------- 2단계: 칸 효과와 카드 ----------
 
 const game = (n = 4, more = {}) => createGame({ players: people(n), board, missions, ...more });
+const withTime = (seconds) => missions.map((c) => ({ ...c, seconds })); // 모든 카드에 시간을 넣은 것
+const timed = () => game(4, { missions: withTime(60) });
 const put = (room, id, patch) => ({ ...room, players: room.players.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
 // 첫 사람이 v를 굴려 도착한 칸의 효과까지
 const land = (room, v) => applyCell(rollDice(room, always(v)).room);
@@ -173,7 +175,7 @@ test('앞으로칸: 그만큼 옮기고, 옮겨 간 미션칸에서 카드를 �
   assert.equal(room.players[0].position, 6);
   const there = applyCell(room);
   assert.deepEqual([there.phase, there.effect, currentPlayer(there).id], ['cardReady', null, 'p1']);
-  const next = nextTurn(startMission(pickCard(dealCards(there), 0), 0));
+  const next = nextTurn(pickCard(dealCards(there), 0));
   assert.equal(currentPlayer(next).id, 'p2');
 });
 
@@ -238,8 +240,33 @@ test('카드는 서로 다른 3장이 펼쳐지고, 한 판 안에서는 뽑은 
   assert.deepEqual(room.used, []);
 });
 
-test('미션: "미션 시작"을 눌러야 60초를 세고, 시작했으면 시간이 남아도 끝낼 수 있다', () => {
-  const drawn = pickCard(dealCards(land(game(), 1)), 0);
+test('시간이 없는 카드: 타이머 없이, 다 하면 바로 다음 사람으로 넘어간다', () => {
+  assert.ok(missions.every((c) => !c.seconds), '처음 카드에는 시간이 없다');
+  const room = pickCard(dealCards(land(game(), 1)), 0);
+  assert.deepEqual([room.phase, room.drawnCard.seconds, missionLeft(room)], ['mission', null, null]);
+  assert.throws(() => startMission(room), '잴 시간이 없다');
+  assert.throws(() => resetMission(room));
+  assert.throws(() => pauseMission(room));
+  assert.equal(redrawCard(room).phase, 'cardPicking', '다시 뽑을 수 있다');
+  const next = nextTurn(room);
+  assert.deepEqual([currentPlayer(next).id, next.phase, next.drawnCard], ['p2', 'waiting', null]);
+});
+
+test('시간은 카드마다 다르게 넣을 수 있다', () => {
+  const times = { 1: 180, 2: 30, 3: 0 };
+  const room = game(4, { missions: missions.map((c) => ({ ...c, seconds: times[c.id] })) });
+  assert.deepEqual(room.missionCards.slice(0, 4).map((c) => c.seconds), [180, 30, null, null]);
+  const pick = (id) => pickCard({ ...dealCards(land(room, 1)), cardChoices: [id, 10, 11] }, 0);
+  assert.equal(missionLeft(pick(1)), 180);
+  assert.equal(startMission(pick(1), 1000).missionEndsAt, 181000);
+  assert.equal(startMission(pick(2), 1000).missionEndsAt, 31000);
+  assert.equal(missionLeft(pick(3)), null);
+  assert.deepEqual([10, 60, 90, 180].map(timeText), ['10초', '1분', '1분 30초', '3분']);
+  assert.equal(new Set(MISSION_TIMES.map(timeText)).size, MISSION_TIMES.length);
+});
+
+test('시간을 넣은 카드: "미션 시작"을 눌러야 세고, 시작했으면 시간이 남아도 끝낼 수 있다', () => {
+  const drawn = pickCard(dealCards(land(timed(), 1)), 0);
   assert.equal(drawn.phase, 'mission');
   assert.equal(drawn.missionEndsAt, null);
   assert.throws(() => nextTurn(drawn), /시작하지 않았어요/);
@@ -259,7 +286,7 @@ test('미션: "미션 시작"을 눌러야 60초를 세고, 시작했으면 시�
 });
 
 test('멈춤과 다시: 멈춘 동안에는 시간이 흐르지 않고, 남은 시간부터 이어서 센다', () => {
-  const ready = pickCard(dealCards(land(game(), 1)), 0);
+  const ready = pickCard(dealCards(land(timed(), 1)), 0);
   assert.throws(() => pauseMission(ready), '시작하기 전에는 멈출 것이 없다');
   assert.throws(() => resumeMission(ready));
   const run = startMission(ready, 1000);
@@ -281,7 +308,7 @@ test('멈춤과 다시: 멈춘 동안에는 시간이 흐르지 않고, 남은 �
 });
 
 test('초기화: 처음 시간으로 돌아가 멈춰 있고, 다시를 눌러야 센다', () => {
-  const ready = pickCard(dealCards(land(game(), 1)), 0);
+  const ready = pickCard(dealCards(land(timed(), 1)), 0);
   assert.throws(() => resetMission(ready), /시작하지 않았어요/);
   const run = startMission(ready, 1000);
   // 세는 중, 멈춘 때, 시간이 다 된 뒤 모두 된다
@@ -295,18 +322,30 @@ test('초기화: 처음 시간으로 돌아가 멈춰 있고, 다시를 눌러�
   }
 });
 
-test('예전에 저장한 방에는 멈춘 시간 칸이 없어도 이어진다', () => {
-  const { missionPausedMs, ...old } = pickCard(dealCards(land(game(), 1)), 0);
-  assert.equal(missionPausedMs, null);
-  assert.equal(missionReady(old), true);
-  const run = startMission(old, 1000);
+test('모든 미션이 60초이던 때 저장한 방: 재던 미션만 이어서 재고, 다음 카드부터는 시간이 없다', () => {
+  // 예전 방: 시간이 방에 하나 있고(missionSeconds) 카드에는 없다. 더 예전 방에는 missionPausedMs도 없다
+  const old = (patch) => {
+    const { missionPausedMs, ...room } = pickCard(dealCards(land(game(), 1)), 0);
+    const bare = ({ seconds, ...card }) => card;
+    return { ...room, missionSeconds: 60, missionCards: room.missionCards.map(bare), drawnCard: bare(room.drawnCard), ...patch };
+  };
+  const ready = upgradeRoom(old(), board);
+  assert.ok(!('missionSeconds' in ready));
+  assert.equal(missionLeft(ready), null);
+  assert.equal(currentPlayer(nextTurn(ready)).id, 'p2', '시작 전이었으면 시간 없이 끝낸다');
+  const run = upgradeRoom(old({ missionEndsAt: 61000 }), board);
   assert.equal(missionLeft(run, 21000), 40);
   assert.equal(missionLeft(pauseMission(run, 21000)), 40);
-  assert.equal(currentPlayer(nextTurn(run)).id, 'p2');
+  assert.equal(missionLeft(resetMission(run)), 60);
+  assert.equal(missionLeft(upgradeRoom(old({ missionPausedMs: 43000 }), board)), 43);
+  const next = nextTurn(run);
+  assert.equal(currentPlayer(next).id, 'p2');
+  assert.equal(missionLeft(pickCard(dealCards(land(next, 1)), 0)), null);
+  assert.equal(upgradeRoom(run, board), run, '한 번 바꾼 방은 그대로');
 });
 
 test('다시 뽑기: 시작하기 전에만 되고, 안 하기로 한 카드는 다시 나오지 않는다', () => {
-  let room = pickCard(dealCards(land(game(), 1)), 0);
+  let room = pickCard(dealCards(land(timed(), 1)), 0);
   const seen = [room.drawnCard.id];
   for (let i = 0; i < missions.length - 3; i++) {
     room = redrawCard(room);
@@ -399,13 +438,13 @@ test('벌칙카드가 있던 때 저장한 방도 새 칸으로 이어서 할 �
 
 test('카드까지 넣어 처음부터 끝까지: 언젠가 누가 골에 간다', () => {
   for (let n = 2; n <= 8; n += 3) {
-    let room = game(n);
+    let room = game(n, { missions: n === 5 ? withTime(60) : missions });
     let turns = 0;
     while (room.phase !== 'finished' && turns < 2000) {
       room = rollDice(room).room;
       room = settle(room);
       if (room.phase === 'cardReady') room = pickCard(dealCards(room), turns % 3);
-      if (room.phase === 'mission') room = startMission(room, 0);
+      if (room.phase === 'mission' && room.drawnCard.seconds) room = startMission(room, 0);
       if (room.phase !== 'finished') room = nextTurn(room);
       turns++;
     }
@@ -487,7 +526,6 @@ test('4명 한 판: 섞고 시작해서 끝까지 가면 골인한 사람만 1�
     room = rollDice(room).room;
     if (room.phase === 'moving') room = applyCell(room);
     if (room.phase === 'cardReady') room = pickCard(dealCards(room), i % 3);
-    if (room.phase === 'mission') room = startMission(room, 0);
     if (room.phase !== 'finished') room = nextTurn(room);
   }
   const ranks = rankPlayers(room);

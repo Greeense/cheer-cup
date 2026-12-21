@@ -17,9 +17,10 @@ import { MissionPopup } from '../components/MissionPopup.js';
 import { EffectPopup, effectNotice, restingNotice } from '../components/EffectPopup.js';
 import { GoalPopup } from '../components/GoalPopup.js';
 import { AskPopup } from '../components/AskPopup.js';
-import { HomeIcon } from '../components/icons.js';
+import { SettingsPopup } from '../components/SettingsPopup.js';
 import { SoundButton } from '../components/SoundButton.js';
-import { play, played } from '../sound/sound.js';
+import { HomeIcon } from '../components/icons.js';
+import { hushMusic, musicNow, play, played, playMusic } from '../sound/sound.js';
 
 const INTRO_MS = 2000; // 시작할 때 맵 전체를 보여 주는 시간
 const RESULT_MS = 1300; // 나온 숫자 면을 정면으로 돌린 뒤 보여 주는 시간
@@ -49,6 +50,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
   const [busy, setBusy] = useState(true); // 시작 소개나 말 이동 중에는 주사위 버튼을 숨김
   const [goalShown, setGoalShown] = useState(false);
   const [leaving, setLeaving] = useState(false); // "홈으로 나갈까요?" 창
+  const [settings, setSettings] = useState(false); // 설정 창 (소리 크기)
   const sceneRef = useRef(null);
   const diceRef = useRef(null);
   const roomRef = useRef(room);
@@ -77,6 +79,12 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
   const resumed = start.lastRoll !== null; // 새 판이 아니라 하던 판을 이어서 하는 중인지
   const inMission = room.phase === 'mission';
   const popupOpen = !!dice || !!notice || inMission || (!!card && card.step !== 'later');
+
+  // 미션을 하는 동안에는 말소리가 잘 들리게 배경음악을 줄인다
+  useEffect(() => {
+    hushMusic(inMission);
+    return () => hushMusic(false);
+  }, [inMission]);
 
   // 3D 장면이 준비되면: 맵 전체를 2초쯤 보여 준 뒤 첫 사람 말로 다가간다
   const onReady = (scene) => {
@@ -174,6 +182,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     setOverview(true);
     await pause(1200);
     setGoalShown(true);
+    playMusic(null); // 나팔 소리가 잘 들리게
     play('goal');
   };
 
@@ -281,6 +290,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
       nextCards: (ids) => (forceCardsRef.current = ids),
       state: () => ({ dice, card, notice, restingId, busy, overview, intro, goalShown }),
       played: () => [...played], // 최근에 낸 소리 이름
+      music: musicNow, // 지금 나오는 배경음악
     };
   }
 
@@ -304,7 +314,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
         html`<button type="button" className="btn btn-white map-btn exit-btn" onClick=${() => setLeaving(true)} disabled=${popupOpen}>
           <${HomeIcon} size=${46} />나가기
         </button>`}
-        <${SoundButton} className="map-btn game-sound" />
+        <${SoundButton} onClick=${() => setSettings(true)} />
         ${!intro &&
         !finished &&
         html`<button type="button" className="btn btn-white map-btn" onClick=${toggleOverview} disabled=${popupOpen}>
@@ -368,6 +378,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
         onYes=${onExit}
         onClose=${() => setLeaving(false)}
       />`}
+      ${settings && html`<${SettingsPopup} onClose=${() => setSettings(false)} />`}
       ${goalShown && html`<${GoalPopup} person=${personOf(room.winnerId)} onNext=${() => onFinish(roomRef.current)} />`}
     </div>
   `;

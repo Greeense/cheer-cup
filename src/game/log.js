@@ -1,7 +1,7 @@
 // 게임 기록: 주사위, 이동, 카드, 골인, 오류를 시각과 함께 이 기기에 쌓아 둔다 (localStorage의 board-talk:log).
 // 서버가 없어서 logs/ 폴더에 바로 쓰지는 못한다. 저장된 방 화면의 "게임 기록 받기"로 글 파일(.txt)을 받아 logs/play/에 넣는다.
 // 무슨 일이 있었는지는 방의 앞뒤 상태만 보고 안다(describe). 그래서 game.js와 화면 코드는 기록을 몰라도 된다.
-import { currentPlayer, goalIndex, missionLeft, missionPaused, missionReady, playerById, rankPlayers } from './game.js';
+import { currentPlayer, goalIndex, missionLeft, missionPaused, missionReady, playerById, rankPlayers, timeText } from './game.js';
 import { MAPS } from '../data/maps.js';
 
 const LOG = 'board-talk:log';
@@ -11,10 +11,10 @@ const mapName = (id) => MAPS.find((m) => m.id === id)?.name ?? id;
 const cellName = (room, i) => (i === 0 ? '출발' : i === goalIndex(room) ? '골' : i + '번 칸');
 // 미션 시간 버튼 가운데 무엇을 눌렀는지. 남은 초는 멈춰 둔 쪽의 방에서 읽는다
 function timerStep(before, room) {
-  const { missionSeconds: all } = room;
-  if (missionReady(before)) return '시작 (' + all + '초)';
-  if (!missionPaused(room)) return '이어서 (' + missionLeft(before) + '초 남음)';
-  return room.missionPausedMs === all * 1000 ? '초기화 (' + all + '초)' : '멈춤 (' + missionLeft(room) + '초 남음)';
+  const all = room.drawnCard.seconds;
+  if (missionReady(before)) return '시작 (' + timeText(all) + ')';
+  if (!missionPaused(room)) return '이어서 (' + timeText(missionLeft(before)) + ' 남음)';
+  return room.missionPausedMs === all * 1000 ? '초기화 (' + timeText(all) + ')' : '멈춤 (' + timeText(missionLeft(room)) + ' 남음)';
 }
 const trip = (room, { from, to }) => cellName(room, from) + ' → ' + cellName(room, to);
 
@@ -33,8 +33,9 @@ export function describe(before, room) {
   const out = [];
   if (before.phase === 'mission') {
     if (phase === 'mission') return [['미션', name(room.doerId) + ' ' + timerStep(before, room)]];
-    const left = missionLeft(before);
-    out.push(phase === 'cardPicking' ? ['카드', me + ' 다시 뽑기'] : ['미션', name(before.doerId) + (left > 0 ? ' 완료 (' + left + '초 남음)' : ' 종료')]);
+    const left = missionLeft(before); // 시간이 없는 카드면 null
+    const end = left === null ? ' 완료' : left > 0 ? ' 완료 (' + timeText(left) + ' 남음)' : ' 종료';
+    out.push(phase === 'cardPicking' ? ['카드', me + ' 다시 뽑기'] : ['미션', name(before.doerId) + end]);
   }
   if (phase === 'moving' || (phase === 'finished' && !effect)) out.push(['주사위', me + ' ' + lastRoll.value + ' (' + trip(room, lastRoll) + ')']);
   if (phase === 'cardReady') out.push(['칸', me + ' 미션칸 도착']);
@@ -44,7 +45,7 @@ export function describe(before, room) {
   }
   if (phase === 'mission') {
     const who = card.target ? ' → ' + card.target + '번 참가자 ' + name(room.doerId) : '';
-    out.push(['카드', me + ' 미션카드 ' + card.id + '번 뽑음: ' + card.text + who]);
+    out.push(['카드', me + ' 미션카드 ' + card.id + '번 뽑음: ' + card.text + (card.seconds ? ' (' + timeText(card.seconds) + ')' : '') + who]);
   }
   if (effect?.path) out.push(['이동', name(effect.playerId) + ' ' + (effect.kind === 'forward' ? '앞으로 ' : '뒤로 ') + effect.path.length + '칸 (' + trip(room, effect) + ')']);
   if (effect?.kind === 'rest') out.push(['쉬기', name(effect.playerId) + ' ' + effect.value + '턴 쉬기']);

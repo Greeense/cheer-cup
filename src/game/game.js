@@ -8,16 +8,17 @@
 // 한 차례의 흐름 (phase):
 //   waiting ─rollDice→ moving ─applyCell→ 미션칸: cardReady ─dealCards→ cardPicking ─pickCard→ mission
 //                                         앞으로·뒤로·쉬기칸: effect · 빈칸: moving 그대로 · 골: finished
-//   mission: startMission(60초 세기 시작) 또는 redrawCard(cardPicking으로 돌아가 다시 고르기)
-//            시작한 뒤에는 pauseMission(멈춤) · resumeMission(이어서 세기) · resetMission(처음 시간으로)
-//            시작했으면 60초가 남아 있어도 nextTurn으로 끝낼 수 있다
+//   mission: 시간이 없는 카드(보통): 다 하면 nextTurn, 또는 redrawCard(cardPicking으로 돌아가 다시 고르기)
+//            시간을 넣은 카드: startMission(세기 시작) 또는 redrawCard.
+//              시작한 뒤에는 pauseMission(멈춤) · resumeMission(이어서 세기) · resetMission(처음 시간으로)
+//              시작했으면 시간이 남아 있어도 nextTurn으로 끝낼 수 있다
 //   effect: 앞으로·뒤로로 옮겨 갔으면 그 칸에도 applyCell (말이 선 칸의 일은 늘 한다). 더 할 일이 없으면 nextTurn
 //   mission·effect·moving(빈칸) ─nextTurn→ waiting (다음 사람)
 
 export const DICE_SIDES = 6;
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
-export const MISSION_SECONDS = 60;
+export const MISSION_TIMES = [10, 20, 30, 60, 120, 180, 300]; // 방 만들기에서 카드에 넣을 수 있는 시간(초)
 export const CARD_CHOICES = 3; // 한 번에 펼치는 카드 수
 export const MAX_CELL_MOVES = 3; // 한 차례에 앞으로·뒤로칸이 말을 옮기는 횟수. 두 칸 사이를 끝없이 오가지 않게 한다
 export const CARD_TEXT_MAX = 40; // 방 만들기에서 고쳐 쓰는 카드 글의 길이
@@ -26,6 +27,9 @@ export const CARD_TEXT_MAX = 40; // 방 만들기에서 고쳐 쓰는 카드 글
 export const cardText = (card) => card.custom?.trim() || card.text;
 // 지명 번호 (없으면 null). 방을 만들 때 고른 것(pick, 0이면 지명 없음)이 있으면 그것이고, 없으면 랜덤으로 정해 둔 번호(target)다.
 export const cardTarget = (card) => (card.pick ?? card.target) || null;
+
+// 초를 읽기 쉽게: 30 → "30초", 60 → "1분", 90 → "1분 30초"
+export const timeText = (s) => [s >= 60 && Math.floor(s / 60) + '분', (s % 60 || s < 60) && (s % 60) + '초'].filter(Boolean).join(' ');
 
 const pickNumber = (count, random) => Math.min(count, Math.floor(random() * count) + 1); // 1 ~ count
 
@@ -51,14 +55,14 @@ const cellsOf = (board) => board.map((c, i) => ({ index: i, type: c.type, value:
 
 // 새 게임(방)을 만든다.
 // players: [{ id?, name, photo?, color, base, drink }] (색과 컵 내용물은 규칙에 쓰지 않고 그대로 들고만 있는다)
-// board: [{ type, value? }], missions: [{ id, text, custom?, named?, target?, pick? }]
+// board: [{ type, value? }], missions: [{ id, text, custom?, named?, target?, pick?, seconds? }]
+// seconds는 그 미션을 할 시간(초)이다. 없으면 시간을 재지 않는다.
 // 지명 번호(target)는 방 만들기 화면에서 정해 온 것을 쓰고, 없으면 여기서 정한다. 그 방에서는 바뀌지 않는다.
 export function createGame({
   players,
   board,
   mapId = 'field',
   missions = [],
-  missionSeconds = MISSION_SECONDS,
   random = Math.random,
 }) {
   if (!Array.isArray(players) || players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
@@ -81,13 +85,12 @@ export function createGame({
     order: list.map((p) => p.id), // 진행 순서. 처음에는 참가자 번호 순서이고 startGame이 섞는다
     turnIndex: 0,
     // waiting: 주사위를 기다림 · moving: 굴려서 이동함 · cardReady: 카드 뽑기를 기다림 · cardPicking: 3장 중 고르는 중
-    // mission: 미션카드를 뽑음 (missionEndsAt과 missionPausedMs가 둘 다 비어 있으면 아직 시작 전) · effect: 앞으로·뒤로·쉬기를 보여 주는 중 · finished: 누가 골인해서 끝남
+    // mission: 미션카드를 뽑음 (missionEndsAt과 missionPausedMs가 둘 다 비어 있으면 시간을 재기 전이거나, 시간이 없는 카드) · effect: 앞으로·뒤로·쉬기를 보여 주는 중 · finished: 누가 골인해서 끝남
     phase: 'waiting',
     lastRoll: null,
     winnerId: null,
-    missionCards: missions.map((c) => ({ id: c.id, text: cardText(c), target: target(c) })),
+    missionCards: missions.map((c) => ({ id: c.id, text: cardText(c), target: target(c), seconds: c.seconds || null })),
     used: [], // 이번 판에 뽑은 카드 id
-    missionSeconds,
     skipped: [], // 이번 차례가 오기 전에 쉬어서 건너뛴 사람 [{ playerId, left }]
     started: false, // 대기실에서 "게임 시작"을 눌렀는지
     ...noCard,
@@ -123,15 +126,26 @@ export function startGame(room, random = Math.random) {
   };
 }
 
-// 벌칙카드가 있던 때(2026-12-17 이전)에 저장한 방을 지금 규칙에 맞춘다. 칸 수는 같아서 말은 제자리에 있다.
+// 예전 규칙으로 저장한 방을 지금 규칙에 맞춘다
+export const upgradeRoom = (old, board) => timePerCard(withoutPenalty(old, board));
+
+// 벌칙카드가 있던 때(2026-12-17 이전)에 저장한 방. 칸 수는 같아서 말은 제자리에 있다.
 // 벌칙카드를 뽑던 중이었으면 그 칸에 막 도착한 때로 돌려서 새 칸 효과를 받게 한다.
-export function upgradeRoom(old, board) {
+function withoutPenalty(old, board) {
   if (!old.penaltyCards) return old;
   const { penaltyCards, cardKind, ...rest } = old;
   const room = { ...rest, board: cellsOf(board), used: old.used?.mission ?? [] };
   if (cardKind !== 'penalty') return room;
   const applied = old.phase === 'effect' && old.effect.kind !== 'act'; // 뒤로·쉬기 카드는 이미 적용되어 있다
   return { ...room, ...noCard, phase: applied ? 'effect' : 'moving', effect: applied ? old.effect : null };
+}
+
+// 모든 미션이 60초이던 때(2026-12-20 이전)에 저장한 방. 이제 시간은 카드마다 따로 있고, 예전 카드에는 시간이 없다.
+// 시간을 재던 중에 껐으면 그 미션만 남은 시간을 이어서 잰다.
+function timePerCard(old) {
+  if (!('missionSeconds' in old)) return old;
+  const { missionSeconds, ...room } = old;
+  return inMission(room) && !missionReady(room) ? { ...room, drawnCard: { ...room.drawnCard, seconds: missionSeconds } } : room;
 }
 
 // 대기실에서 "게임 시작"을 눌렀을 때
@@ -250,7 +264,7 @@ export function dealCards(room, random = Math.random) {
 }
 
 // 펼친 3장 중 index번째(0~2)를 고른다. 지명 카드면 지명된 번호의 참가자가, 아니면 뽑은 사람이 한다.
-// 60초는 startMission을 부를 때부터 센다.
+// 시간을 넣은 카드면 startMission을 부를 때부터 센다.
 export function pickCard(room, index) {
   if (room.phase !== 'cardPicking') throw new Error('지금은 카드를 고를 수 없어요 (' + room.phase + ')');
   const card = cardById(room, room.cardChoices[index]);
@@ -270,15 +284,16 @@ export function pickCard(room, index) {
 const inMission = (room) => room.phase === 'mission';
 // 시간을 멈춰 둔 상태인지. (이 기능이 생기기 전에 저장한 방에는 missionPausedMs가 아예 없다)
 export const missionPaused = (room) => inMission(room) && (room.missionPausedMs ?? null) !== null;
-export const missionReady = (room) => inMission(room) && room.missionEndsAt === null && !missionPaused(room); // 시작 전
+export const missionReady = (room) => inMission(room) && room.missionEndsAt === null && !missionPaused(room); // 시간을 재기 전 (시간이 없는 카드는 늘 이 상태다)
+const needsStart = (room) => missionReady(room) && !!room.drawnCard.seconds;
 
-// "미션 시작": now부터 60초 뒤를 끝나는 시각으로 적는다
+// "미션 시작": now부터 카드에 넣은 시간만큼 뒤를 끝나는 시각으로 적는다
 export function startMission(room, now = Date.now()) {
-  if (!missionReady(room)) throw new Error('지금은 미션을 시작할 수 없어요 (' + room.phase + ')');
-  return { ...room, missionEndsAt: now + room.missionSeconds * 1000 };
+  if (!needsStart(room)) throw new Error('지금은 시간을 잴 수 없어요 (' + room.phase + ')');
+  return { ...room, missionEndsAt: now + room.drawnCard.seconds * 1000 };
 }
 
-// "다시 뽑기": 미션을 시작하기 전에만 할 수 있다. 새로 3장을 펼친다.
+// "다시 뽑기": 시간을 재기 전에만 할 수 있다 (시간이 없는 카드는 언제든). 새로 3장을 펼친다.
 // 안 하기로 한 카드도 뽑은 카드로 쳐서 이번 판에는 다시 나오지 않는다. 몇 번이든 다시 뽑을 수 있다.
 export function redrawCard(room, random = Math.random) {
   if (!missionReady(room)) throw new Error('지금은 다시 뽑을 수 없어요 (' + room.phase + ')');
@@ -302,22 +317,22 @@ export function resumeMission(room, now = Date.now()) {
 // 이미 시작한 미션이라서 "다시 뽑기"는 할 수 없다.
 export function resetMission(room) {
   if (!inMission(room) || missionReady(room)) throw new Error('미션을 아직 시작하지 않았어요');
-  return { ...room, missionEndsAt: null, missionPausedMs: room.missionSeconds * 1000 };
+  return { ...room, missionEndsAt: null, missionPausedMs: room.drawnCard.seconds * 1000 };
 }
 
-// 미션이 몇 초 남았는지 (0이면 끝). 시작하기 전이면 처음 시간 그대로다.
+// 미션이 몇 초 남았는지 (0이면 끝). 시작하기 전이면 처음 시간 그대로이고, 시간이 없는 카드면 null이다.
 export function missionLeft(room, now = Date.now()) {
-  if (missionReady(room)) return room.missionSeconds;
+  if (missionReady(room)) return room.drawnCard.seconds || null;
   return Math.max(0, Math.ceil((room.missionPausedMs ?? room.missionEndsAt - now) / 1000));
 }
 
 // 다음 사람 차례로 넘긴다. 쉬는 사람(skipTurns > 0)은 1턴 줄이고 건너뛰고, 누구를 건너뛰었는지 skipped에 적는다.
-// 카드를 아직 안 뽑았거나 미션을 시작하지 않았으면 넘길 수 없다. 미션은 다 했으면 시간이 남아 있어도 넘길 수 있다.
+// 카드를 아직 안 뽑았거나, 시간을 넣은 카드인데 시작하지 않았으면 넘길 수 없다. 미션은 다 했으면 시간이 남아 있어도 넘길 수 있다.
 export function nextTurn(room) {
   if (room.phase === 'finished') return room;
   if (room.phase === 'waiting') throw new Error('아직 주사위를 굴리지 않았어요');
   if (room.phase === 'cardReady' || room.phase === 'cardPicking') throw new Error('카드를 먼저 뽑아야 해요');
-  if (missionReady(room)) throw new Error('미션을 아직 시작하지 않았어요');
+  if (needsStart(room)) throw new Error('미션을 아직 시작하지 않았어요');
   const n = room.order.length;
   const players = room.players.map((p) => ({ ...p }));
   const byId = (id) => players.find((p) => p.id === id);

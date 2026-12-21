@@ -151,10 +151,11 @@
   gap: 14px;
   padding: 0 32px 0 26px;
 }
-/* 나가기 버튼 바로 옆 */
+/* 소리 크기 버튼: 나가기 버튼 바로 옆 */
 .map-btn.game-sound {
   left: 254px;
   right: auto;
+  width: 100px;
   padding: 0;
 }
 

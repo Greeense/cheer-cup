@@ -1,4 +1,4 @@
-/* 효과음 들어 보기 화면 */
+/* 소리 들어 보기 화면 */
 body {
   margin: 0;
   padding: 40px max(24px, calc(50vw - 560px)) 60px;
@@ -14,7 +14,7 @@ p {
   margin: 0 0 28px;
   font-size: 22px;
 }
-#list {
+.list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 18px;
@@ -34,6 +34,13 @@ button {
   font-size: 22px;
   text-align: left;
   cursor: pointer;
+}
+button.is-on {
+  background: #ffcf33;
+  box-shadow: 0 6px 0 #d99a00;
+}
+#music {
+  margin-bottom: 48px;
 }
 button:active {
   transform: translateY(4px);

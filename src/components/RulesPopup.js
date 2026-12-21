@@ -12,7 +12,7 @@ export function RulesPopup({ cells, onClose }) {
     return Math.min(...steps) + '~' + Math.max(...steps) + '칸 ';
   };
   const kinds = [
-    ['mission', '미션 ' + count('mission'), '미션카드 뽑고 1분 도전'],
+    ['mission', '미션 ' + count('mission'), '미션카드 뽑고 도전'],
     ['forward', '앞으로 ' + count('forward'), range('forward') + '앞으로'],
     ['back', '뒤로 ' + count('back'), range('back') + '뒤로'],
     ['rest', '쉬기 ' + count('rest'), '다음 차례 건너뛰기'],

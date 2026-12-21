@@ -1,0 +1,403 @@
+/* 미션카드 설정: 들판에 카드를 펼쳐 놓은 화면, 카드 한 장을 고치는 화면 (CardSettings.js) */
+
+.cards-page {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: 36px 56px 30px;
+  background: url('../images/sky.svg') center bottom / cover no-repeat;
+}
+.cards-page .dialog-close {
+  background: #ffffff;
+  box-shadow: 0 7px 0 var(--side);
+}
+.cards-page .dialog-close:active {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 var(--side);
+}
+.cards-head {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  height: 100px;
+}
+.cards-head h1 {
+  margin: 0;
+  font-size: 80px;
+  line-height: 1;
+  color: var(--card);
+  -webkit-text-stroke: 16px #ffffff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 7px 0 var(--side));
+}
+.cards-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+}
+.cards-tabs button {
+  width: 250px;
+  height: 78px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font-size: 38px;
+  cursor: pointer;
+}
+.cards-tabs button.is-on {
+  background: var(--yellow);
+  box-shadow: 0 5px 0 var(--yellow-side);
+}
+
+/* 펼쳐 놓은 카드 10장. 손으로 놓은 것처럼 조금씩 기울인다 */
+.cards-spread {
+  flex: 1;
+  min-height: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+.cards-arrow {
+  flex: none;
+  width: 108px;
+  height: 108px;
+  padding: 0;
+  border-radius: 50%;
+}
+.cards-arrow:disabled {
+  opacity: 0.35;
+}
+.cards-spread ul {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-auto-rows: 384px;
+  align-content: start;
+  height: 800px;
+  gap: 32px;
+}
+.cards-spread li {
+  animation: mini-in 0.3s ease backwards;
+}
+@keyframes mini-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.92);
+  }
+}
+.mini-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 34px;
+  background: #ffffff;
+  box-shadow: 0 9px 0 var(--side), 0 18px 26px rgba(28, 74, 115, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.08s;
+}
+.cards-spread li:nth-child(3n + 1) .mini-card {
+  rotate: -1.4deg;
+}
+.cards-spread li:nth-child(3n + 2) .mini-card {
+  rotate: 0.9deg;
+}
+.cards-spread li:nth-child(3n) .mini-card {
+  rotate: 1.5deg;
+}
+.cards-spread li:nth-child(6) .mini-card,
+.cards-spread li:nth-child(9) .mini-card {
+  rotate: -0.8deg;
+}
+.mini-card:active {
+  transform: translateY(6px);
+}
+.mini-card.is-changed {
+  box-shadow: 0 9px 0 var(--yellow-side), 0 18px 26px rgba(28, 74, 115, 0.22);
+}
+.mini-card.is-changed::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 7px solid var(--yellow);
+  border-radius: inherit;
+}
+.mini-card > img {
+  flex: none;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1; /* 카드 그림과 같은 비율 */
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.mini-num,
+.mini-pen {
+  position: absolute;
+  top: 16px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mini-num {
+  left: 16px;
+  background: #dce8ff;
+  color: #1d3f99;
+  font-size: 27px;
+}
+.mini-pen {
+  right: 16px;
+  background: var(--yellow);
+}
+.mini-text {
+  flex: 1;
+  min-height: 0;
+  padding: 58px 20px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 33px;
+  line-height: 1.28;
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.mini-text.is-long {
+  font-size: 27px;
+}
+/* 그림 위에 얹는 이름표: 할 사람, 시간 */
+.mini-tags {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 20px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.mini-tags > span {
+  min-width: 0;
+  height: 52px;
+  padding: 0 16px 0 7px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 4px 0 rgba(28, 74, 115, 0.25);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 27px;
+  white-space: nowrap;
+}
+.mini-tags b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+.mini-tags .is-time {
+  flex: none;
+  padding: 0 16px 0 11px;
+  background: var(--card);
+  color: #ffffff;
+}
+.mini-tags .medal {
+  border-width: 3px;
+  box-shadow: none;
+}
+
+.cards-foot {
+  flex: none;
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  height: 56px;
+  font-size: 34px;
+  color: #16422a;
+}
+.cards-foot p {
+  margin: 0;
+}
+.cards-foot p b {
+  font-weight: 400;
+  color: var(--ink);
+}
+.cards-dots {
+  display: flex;
+  gap: 14px;
+}
+.cards-dots i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+}
+.cards-dots i.is-on {
+  width: 52px;
+  border-radius: 999px;
+  background: var(--yellow);
+  box-shadow: 0 3px 0 var(--yellow-side);
+}
+
+/* 카드 한 장 고치기 */
+.card-editor {
+  flex-direction: row;
+  justify-content: center;
+  gap: 30px;
+  padding: 0 44px;
+}
+.editor-card {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.editor-card .card-face {
+  box-shadow: 0 14px 0 var(--side), 0 28px 44px rgba(28, 74, 115, 0.3);
+}
+/* 카드 위의 글 칸: 누를 수 있는 곳인 줄 알게 점선을 두른다 */
+.editor-card textarea {
+  display: block;
+  width: 100%;
+  padding: 18px 8px;
+  border: 4px dashed #b9cdf5;
+  border-radius: 26px;
+  background: #f5f9ff;
+  color: inherit;
+  font-family: inherit;
+  text-align: center;
+  resize: none;
+  overflow: hidden;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.editor-card textarea:focus {
+  outline: none;
+  border-color: var(--card);
+  background: #ffffff;
+}
+.editor-card textarea::placeholder {
+  color: #8b9bb8;
+}
+.editor-card p {
+  margin: 14px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 32px;
+  color: #16422a;
+}
+.editor-card p b {
+  font-weight: 400;
+  opacity: 0.75;
+}
+.editor-tools {
+  display: flex;
+  gap: 18px;
+}
+.editor-tools .btn {
+  width: 250px;
+  height: 84px;
+  border-radius: 999px;
+  font-size: 38px;
+}
+.editor-side {
+  flex: 1;
+  min-width: 0;
+  margin-left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+.editor-side section {
+  padding: 28px 32px 34px;
+  border-radius: 40px;
+  background: #ffffff;
+  box-shadow: 0 10px 0 var(--side);
+}
+.editor-side h2 {
+  margin: 0 0 20px;
+  font-size: 46px;
+  line-height: 1.1;
+}
+.editor-who,
+.editor-time {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 18px 14px;
+}
+.editor-time {
+  grid-template-columns: repeat(4, 1fr);
+}
+.editor-side section button {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 28px;
+  background: var(--pale);
+  box-shadow: 0 6px 0 var(--pale-side);
+  cursor: pointer;
+  transition: transform 0.08s;
+}
+.editor-side section button:active {
+  transform: translateY(4px);
+}
+.editor-side section button.is-on {
+  background: var(--yellow);
+  box-shadow: 0 6px 0 var(--yellow-side);
+}
+.editor-who button {
+  height: 172px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 30px;
+}
+.editor-who button > span:last-child {
+  max-width: 100%;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor-who .cup-picture {
+  width: 108px;
+  height: 108px;
+}
+.editor-who .card-mark {
+  width: 62px;
+  height: 88px;
+  margin: 10px 0;
+  border-radius: 14px;
+  rotate: -8deg;
+}
+.editor-time button {
+  height: 88px;
+  font-size: 40px;
+}
+.editor-done {
+  height: 124px;
+  border-radius: 40px;
+  font-size: 58px;
+}

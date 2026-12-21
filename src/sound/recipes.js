@@ -2,16 +2,33 @@
 // 그래서 인터넷이 없어도 나고, 남의 소리를 가져다 쓸 일도 없다.
 // 소리마다 (s, 넘겨준 값) => { ... } 하나다. s는 아래의 악기들(tone, noise, mallet, bell, horn)을 갖고 있다.
 //   at: 몇 초 뒤에 · len: 몇 초 동안 · vol: 크기(0~1) · wet: 울림
-// 언제 어떤 소리가 나는지는 Game.js에, 켜고 끄는 것은 sound.js에 있다. 들어 보기: preview/sounds.html
+// 언제 어떤 소리가 나는지는 Game.js에, 켜고 끄는 것은 sound.js에, 배경음악은 music.js에 있다. 들어 보기: preview/sounds.html
 
-// 음 이름을 1초에 떨리는 횟수로: note('C5') → 523
+// 음 이름을 1초에 떨리는 횟수로: note('C5') → 523 (#은 반음 위, b는 반음 아래)
 const STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const note = (name) => 440 * 2 ** ((STEPS[name[0]] + (name.includes('#') ? 1 : 0) + (Number(name.slice(-1)) + 1) * 12 - 69) / 12);
+export const note = (name) => 440 * 2 ** ((STEPS[name[0]] + (name.includes('#') ? 1 : 0) - (name.includes('b') ? 1 : 0) + (Number(name.slice(-1)) + 1) * 12 - 69) / 12);
 const rand = (a, b) => a + Math.random() * (b - a);
 
 // 칸을 하나 지날 때마다 한 음씩 올라간다 (뒤로 갈 때는 내려간다)
 const UP = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'];
 const DOWN = ['A4', 'G4', 'E4', 'D4', 'C4', 'A3'];
+
+// 악기들이 같이 쓰는 것: 작은 방에서 나는 것 같은 울림(hall)과 쉭 하는 소리의 재료(hiss)
+export function room(ctx, out) {
+  const fill = (seconds, channels, shape) => {
+    const b = ctx.createBuffer(channels, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate);
+    for (let c = 0; c < channels; c++) {
+      const d = b.getChannelData(c);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * shape(i / d.length);
+    }
+    return b;
+  };
+  const hiss = fill(2, 1, () => 1);
+  const hall = ctx.createConvolver();
+  hall.buffer = fill(0.9, 2, (t) => (1 - t) ** 3);
+  hall.connect(out);
+  return { hall, hiss };
+}
 
 // ctx에 소리를 내는 악기들. out은 나가는 곳, hall은 울림을 주는 곳, start는 시작하는 시각
 // loud는 그 소리 전체의 크기
@@ -249,7 +266,7 @@ export const RECIPES = {
     },
   },
 
-  // --- 미션 60초 ---
+  // --- 미션 (시작, 남은 5초, 시간 끝은 시간을 넣은 카드에서만) ---
   start: {
     name: '미션 시작 (종 "땡!")',
     loud: 0.9,

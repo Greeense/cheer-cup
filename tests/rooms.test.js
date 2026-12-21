@@ -195,7 +195,7 @@ const reload = (room) => {
 test('어느 순간에 껐다 켜도 이어진다: 매번 저장하고 불러오며 끝까지 한 판', () => {
   const seen = new Set();
   for (let game = 0; game < 30; game++) {
-    let room = reload(beginGame(make()));
+    let room = reload(beginGame(make({ missions: missions.map((c) => ({ ...c, seconds: c.id % 2 ? 60 : 0 })) })));
     for (let step = 0; step < 5000 && roomStatus(room) !== 'done'; step++) {
       seen.add(room.phase);
       if (room.phase === 'waiting') room = rollDice(room).room;
@@ -204,7 +204,7 @@ test('어느 순간에 껐다 켜도 이어진다: 매번 저장하고 불러오
         room = next === room ? nextTurn(room) : next;
       } else if (room.phase === 'cardReady') room = dealCards(room);
       else if (room.phase === 'cardPicking') room = pickCard(room, step % 3);
-      else if (missionReady(room)) room = startMission(room, 1000);
+      else if (missionReady(room)) room = room.drawnCard.seconds ? startMission(room, 1000) : nextTurn(room);
       else if (room.phase === 'mission') {
         assert.equal(missionLeft(room, 1000 + 20000), 40); // 20초 뒤에 다시 켜면 40초 남아 있다
         const stop = reload(pauseMission(room, 21000)); // 멈춘 채 껐다 켜면 40초에 멈춰 있다

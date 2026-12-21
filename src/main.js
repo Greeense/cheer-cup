@@ -3,12 +3,12 @@
 // 홈 → (이어 하기) 로비 → 방이 멈춘 곳 (대기실 · 게임 · 결과)
 // 주소 뒤에 붙일 수 있는 것 (확인용):
 //   ?players=2 ~ 8   방을 만들지 않고 시험용 참가자로 바로 시작 (저장하지 않음)
-//   ?mission=5 ~ 60  미션 시간(초). 기본 60초, 빨리 해 볼 때만 줄인다
+//   ?mission=5       시간을 안 넣은 카드에 모두 이 시간(초)을 넣는다. 타이머를 빨리 시험할 때만 쓴다
 //   ?quality=low     느린 기기용 (그림자 끄고 해상도 낮춤)
 //   #debug           window.boardTalk 로 상태를 볼 수 있음
-import { html, ReactDOM, useRef, useState } from './lib.js';
+import { html, ReactDOM, useEffect, useRef, useState } from './lib.js';
 import { mountStage } from './stage.js';
-import { startGame, beginGame, roomStatus, upgradeRoom, MISSION_SECONDS } from './game/game.js';
+import { startGame, beginGame, roomStatus, upgradeRoom } from './game/game.js';
 import { createRoom, loadRooms, saveRoom, deleteRoom, rememberOpen, openRoomId } from './game/storage.js';
 import { addLog, clearLog, dropRoomLog, logRoom } from './game/log.js';
 import { Home } from './pages/Home.js';
@@ -20,11 +20,12 @@ import { Result } from './pages/Result.js';
 import { samplePlayers } from './data/players.js';
 import { MAPS } from './data/maps.js';
 import { fontReady } from './scene/looks.js';
-import { mountSound } from './sound/sound.js';
+import { mountSound, musicNow, playMusic, readyMusic } from './sound/sound.js';
 
 const params = new URLSearchParams(location.search);
 const quality = params.get('quality') === 'low' ? 'low' : 'high';
-const missionSeconds = Math.min(MISSION_SECONDS, Math.max(5, Number(params.get('mission')) || MISSION_SECONDS));
+const testSeconds = Math.max(0, Number(params.get('mission')) || 0);
+const testTimes = (cards) => (testSeconds ? cards.map((c) => ({ ...c, seconds: c.seconds || testSeconds })) : cards);
 const debug = location.hash.includes('debug');
 
 async function loadJSON(path) {
@@ -58,7 +59,7 @@ const savedRooms = (cells) => loadRooms().map((r) => upgradeRoom(r, cells));
 // 처음 보여 줄 화면: 시험용이면 바로 대기실, 새로고침한 것이면 열어 두었던 방, 아니면 홈
 function firstView({ cells, missions }) {
   if (params.has('players')) {
-    const test = createRoom({ title: '시험용 게임', players: samplePlayers(Number(params.get('players'))), board: cells, missions, missionSeconds });
+    const test = createRoom({ title: '시험용 게임', players: samplePlayers(Number(params.get('players'))), board: cells, missions: testTimes(missions) });
     return { page: 'waiting', room: { ...test, id: null } };
   }
   const open = openRoomId();
@@ -104,12 +105,18 @@ function App({ cells, missions, maps }) {
 
   const create = () => {
     const { title, password, mapId, count, people } = draft;
-    open(keep(createRoom({ title, password, mapId, players: people.slice(0, count), missions: draft.missions, board: cells, missionSeconds })));
+    open(keep(createRoom({ title, password, mapId, players: people.slice(0, count), missions: testTimes(draft.missions), board: cells })));
     setDraft(newDraft(missions));
   };
   const shuffle = () => open(keep(startGame(room)));
 
-  if (debug && page !== 'game') window.boardTalk = { page, room: () => room };
+  // 배경음악
+  useEffect(() => {
+    playMusic(page === 'game' ? 'game' : 'home');
+    if (page === 'waiting') readyMusic('game');
+  }, [page]);
+
+  if (debug && page !== 'game') window.boardTalk = { page, room: () => room, music: musicNow };
 
   const pages = {
     home: () => html`<${Home} map=${maps.field} cells=${cells} savedCount=${rooms.length} quality=${quality} onNew=${() => leave('create')} onContinue=${() => leave('lobby')} />`,

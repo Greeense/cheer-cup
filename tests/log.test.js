@@ -10,7 +10,9 @@ const load = (name) => JSON.parse(readFileSync(new URL('../src/data/' + name, im
 const board = load('board.json').cells;
 const missions = load('missions.json').cards;
 const NAMES = ['현우', '서연', '도윤'];
-const make = () => createRoom({ title: '토요일 밤', password: '1234', players: NAMES.map((name) => ({ name, photo: 'data:사진' })), board, missions });
+// 카드마다 시간을 다르게: 홀수 번호는 시간 없음, 짝수 번호는 1분
+const cards = missions.map((c) => ({ ...c, seconds: c.id % 2 ? undefined : 60 }));
+const make = () => createRoom({ title: '토요일 밤', password: '1234', players: NAMES.map((name) => ({ name, photo: 'data:사진' })), board, missions: cards });
 const face = (n) => () => (n - 1) / 6 + 0.01; // 주사위 숫자 정하기
 // 순서를 현우 → 서연 → 도윤으로, 지명 번호를 2번으로 맞춘 시작한 방
 function ready() {
@@ -51,18 +53,21 @@ test('주사위 → 미션칸 → 카드 펼침 → 지명 미션 → 다음 차
   const d = { ...dealCards(c), cardChoices: [30, 1, 2] };
   assert.deepEqual(describe(c, d), [['카드', '미션카드 3장 펼침 (30번, 1번, 2번). 남은 카드 50장']]);
   const e = pickCard(d, 0);
-  assert.deepEqual(describe(d, e), [['카드', '현우 미션카드 30번 뽑음: 나만 아는 맛집 하나 소개하기 → 2번 참가자 서연']]);
+  assert.deepEqual(describe(d, e), [['카드', '현우 미션카드 30번 뽑음: 나만 아는 맛집 하나 소개하기 (1분) → 2번 참가자 서연']]);
   const again = { ...redrawCard(e), cardChoices: [3, 4, 5] };
   assert.deepEqual(describe(e, again), [['카드', '현우 다시 뽑기'], ['카드', '미션카드 3장 펼침 (3번, 4번, 5번). 남은 카드 49장']]);
   const f = startMission(e, 0);
-  assert.deepEqual(describe(e, f), [['미션', '서연 시작 (60초)']]);
+  assert.deepEqual(describe(e, f), [['미션', '서연 시작 (1분)']]);
   const g = pauseMission(f, 17500);
   assert.deepEqual(describe(f, g), [['미션', '서연 멈춤 (43초 남음)']]);
   assert.deepEqual(describe(g, resumeMission(g, 99000)), [['미션', '서연 이어서 (43초 남음)']]);
-  assert.deepEqual(describe(f, resetMission(f)), [['미션', '서연 초기화 (60초)']]);
-  assert.deepEqual(describe(g, resetMission(g)), [['미션', '서연 초기화 (60초)']]);
+  assert.deepEqual(describe(f, resetMission(f)), [['미션', '서연 초기화 (1분)']]);
+  assert.deepEqual(describe(g, resetMission(g)), [['미션', '서연 초기화 (1분)']]);
   assert.deepEqual(describe(f, nextTurn(f)), [['미션', '서연 종료'], ['차례', '서연']]);
   assert.deepEqual(describe(g, nextTurn(g))[0], ['미션', '서연 완료 (43초 남음)'], '시간이 남았을 때 끝냄');
+  const free = pickCard(d, 1); // 1번 카드: 시간 없음
+  assert.deepEqual(describe(d, free), [['카드', '현우 미션카드 1번 뽑음: ' + cards[0].text]]);
+  assert.deepEqual(describe(free, nextTurn(free)), [['미션', '현우 완료'], ['차례', '서연']]);
 });
 
 test('앞으로칸, 뒤로칸, 쉬기칸과 건너뛰기, 빈칸', () => {
@@ -111,7 +116,7 @@ test('끝까지 아무렇게나 해도 일마다 한 줄 이상 남고, 사진�
       else if (room.phase === 'moving' || (room.phase === 'effect' && room.effect.path)) go(applyCell(room) === room ? nextTurn(room) : applyCell(room));
       else if (room.phase === 'cardReady') go(dealCards(room));
       else if (room.phase === 'cardPicking') go(pickCard(room, 1));
-      else if (missionReady(room)) go(Math.random() < 0.3 ? redrawCard(room) : startMission(room, 0));
+      else if (missionReady(room)) go(Math.random() < 0.3 ? redrawCard(room) : room.drawnCard.seconds ? startMission(room, 0) : nextTurn(room));
       else if (missionPaused(room)) go(resumeMission(room, 0));
       else if (room.phase === 'mission' && Math.random() < 0.4) go(Math.random() < 0.5 ? resetMission(room) : pauseMission(room, 9000));
       else go(nextTurn(room));
