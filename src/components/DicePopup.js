@@ -5,6 +5,7 @@ import { DiceView } from '../scene/dice.js';
 import { pixelRatio, onStageResize } from '../stage.js';
 import { play } from '../sound/sound.js';
 import { Medal } from './TurnList.js';
+import { t, who } from '../lang/lang.js';
 
 const josa = (v) => (v === 2 || v === 4 || v === 5 ? '가' : '이');
 
@@ -56,18 +57,18 @@ export function DicePopup({ person, phase, value, onRoll, viewRef, quality }) {
   };
 
   const hint =
-    phase === 'rolling' ? '데굴데굴…'
-    : phase === 'result' ? value + josa(value) + ' 나왔어요! ' + value + '칸 이동'
-    : held ? '놓으면 굴러가요!'
-    : '주사위를 잡아서 휙 던져요';
+    phase === 'rolling' ? t('데굴데굴…')
+    : phase === 'result' ? t('{n}{josa} 나왔어요! {n}칸 이동', { n: value, josa: josa(value) })
+    : held ? t('놓으면 굴러가요!')
+    : t('주사위를 잡아서 휙 던져요');
 
   return html`
-    <div className="overlay dice-overlay" role="dialog" aria-label="주사위 굴리기">
+    <div className="overlay dice-overlay" role="dialog" aria-label=${t('주사위 굴리기')}>
       <button
         type="button"
         className=${'dice-button' + (held ? ' is-held' : '')}
         disabled=${phase !== 'ready'}
-        aria-label="주사위 굴리기"
+        aria-label=${t('주사위 굴리기')}
         onPointerDown=${grab}
         onPointerMove=${drag}
         onPointerUp=${(e) => drop(e, true)}
@@ -78,11 +79,11 @@ export function DicePopup({ person, phase, value, onRoll, viewRef, quality }) {
       </button>
       <div className="dice-head">
         <${Medal} person=${person} size=${72} />
-        <h2>${person.name}님 차례예요</h2>
+        <h2>${t('{name}님 차례예요', { name: who(person) })}</h2>
       </div>
       <p className=${'dice-hint' + (phase === 'result' ? ' is-result' : '')}>
         ${hint}
-        ${phase === 'ready' && !held && html`<small>톡 눌러도 굴러가요</small>`}
+        ${phase === 'ready' && !held && html`<small>${t('톡 눌러도 굴러가요')}</small>`}
       </p>
     </div>
   `;

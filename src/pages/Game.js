@@ -20,6 +20,7 @@ import { AskPopup } from '../components/AskPopup.js';
 import { SettingsPopup } from '../components/SettingsPopup.js';
 import { SoundButton } from '../components/SoundButton.js';
 import { HomeIcon } from '../components/icons.js';
+import { t, who } from '../lang/lang.js';
 import { hushMusic, musicNow, play, played, playMusic } from '../sound/sound.js';
 
 const INTRO_MS = 2000; // 시작할 때 맵 전체를 보여 주는 시간
@@ -297,11 +298,11 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
   return html`
     <div className="game">
       <aside className="side">
-        <${Brand} sub=${room.title + ' · ' + people.length + '명'} />
+        <${Brand} sub=${room.title + ' · ' + t('{n}명', { n: people.length })} />
         <${TurnList} people=${room.order.map(personOf)} positions=${positions} skips=${skips} currentId=${finished ? null : me.id} restingId=${restingId} goal=${goalIndex(room)} />
       </aside>
 
-      <main className="board-area" aria-label="보드판">
+      <main className="board-area" aria-label=${t('보드판')}>
         <${BoardView}
           map=${map}
           cells=${start.board}
@@ -309,28 +310,28 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
           quality=${quality}
           onReady=${onReady}
         />
-        ${intro && html`<div className="toast">${resumed ? '이어서 해요! 지금은 ' + me.name + '님 차례' : '게임 시작! 첫 차례는 ' + me.name + '님'}</div>`}
+        ${intro && html`<div className="toast">${t(resumed ? '이어서 해요! 지금은 {name}님 차례' : '게임 시작! 첫 차례는 {name}님', { name: who(me) })}</div>`}
         ${!finished &&
         html`<button type="button" className="btn btn-white map-btn exit-btn" onClick=${() => setLeaving(true)} disabled=${popupOpen}>
-          <${HomeIcon} size=${46} />나가기
+          <${HomeIcon} size=${46} />${t('나가기')}
         </button>`}
         <${SoundButton} onClick=${() => setSettings(true)} />
         ${!intro &&
         !finished &&
         html`<button type="button" className="btn btn-white map-btn" onClick=${toggleOverview} disabled=${popupOpen}>
-          ${overview ? '차례로 돌아가기' : '맵 전체보기'}
+          ${overview ? t('차례로 돌아가기') : t('맵 전체보기')}
         </button>`}
         ${!busy &&
         !dice &&
         !finished &&
         html`<button type="button" className="btn btn-red roll-btn" onClick=${openDice}>
           <${DiceIcon} />
-          <span className="roll-text"><small>${me.name}님 차례</small><b>주사위 굴리기</b></span>
+          <span className="roll-text"><small>${t('{name}님 차례', { name: who(me) })}</small><b>${t('주사위 굴리기')}</b></span>
         </button>`}
         ${card?.step === 'later' &&
         html`<button type="button" className="btn btn-card roll-btn" onClick=${openDraw}>
           <${CardIcon} />
-          <span className="roll-text"><small>${me.name}님 차례</small><b>미션카드 뽑기</b></span>
+          <span className="roll-text"><small>${t('{name}님 차례', { name: who(me) })}</small><b>${t('미션카드 뽑기')}</b></span>
         </button>`}
       </main>
 
@@ -371,10 +372,10 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
       ${notice && html`<${EffectPopup} notice=${notice} />`}
       ${leaving &&
       html`<${AskPopup}
-        title="홈으로 나갈까요?"
-        text=${room.id ? '여기까지 저장돼 있어요. 홈의 "이어 하기"에서 다시 열 수 있어요.' : '시험용 게임이라 저장되지 않아요.'}
-        yes="나가기"
-        no="계속 하기"
+        title=${t('홈으로 나갈까요?')}
+        text=${room.id ? t('여기까지 저장돼 있어요. 홈의 "이어 하기"에서 다시 열 수 있어요.') : t('시험용 게임이라 저장되지 않아요.')}
+        yes=${t('나가기')}
+        no=${t('계속 하기')}
         onYes=${onExit}
         onClose=${() => setLeaving(false)}
       />`}

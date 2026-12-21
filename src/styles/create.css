@@ -298,7 +298,7 @@
 }
 .cup-drinks {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 .cup-drink {
@@ -308,7 +308,9 @@
   border-radius: 24px;
   background: var(--pale);
   font-size: 33px;
-  white-space: nowrap;
+  line-height: 1.05;
+  text-align: center;
+  word-break: keep-all; /* 긴 영어 이름(Strawberry Milk)은 두 줄로 */
   display: flex;
   align-items: center;
   justify-content: center;

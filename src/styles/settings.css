@@ -1,9 +1,9 @@
-/* 설정 창: 효과음과 배경음악 크기 (SettingsPopup.js) */
+/* 설정 창: 효과음과 배경음악 크기, 언어 (SettingsPopup.js) */
 
 .settings-dialog {
   width: 1420px;
-  gap: 32px;
-  padding: 52px 60px 60px;
+  gap: 26px;
+  padding: 44px 60px 52px;
 }
 .settings-dialog h2 {
   margin: 0 0 8px;
@@ -15,7 +15,7 @@
   display: flex;
   align-items: center;
   gap: 32px;
-  padding: 30px 36px;
+  padding: 24px 36px;
   border-radius: 40px;
   background: var(--pale);
   text-align: left;
@@ -100,10 +100,33 @@
 .volume-bar.is-on i {
   background: var(--card);
 }
+.language .volume-mute {
+  background: var(--sky);
+  box-shadow: none;
+  color: #ffffff;
+  cursor: default;
+}
+/* 언어 고르기: 고른 쪽이 노랗다 */
+.language-choice {
+  flex: none;
+  display: flex;
+  gap: 20px;
+}
+.language-choice .btn {
+  width: 270px;
+  height: 112px;
+  border-radius: 34px;
+  font-size: 46px;
+}
+.language-choice .is-on {
+  background: var(--yellow);
+  box-shadow: 0 8px 0 var(--yellow-side);
+  color: var(--ink);
+}
 .settings-ok {
   width: 520px;
   height: 120px;
-  margin-top: 10px;
+  margin-top: 4px;
   border-radius: 36px;
   font-size: 54px;
 }

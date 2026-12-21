@@ -37,6 +37,13 @@
     <p class="load-note">불러오는 중…</p>
   </div>
   <script>
+    // 영어를 고른 기기면 처음부터 영어로 (src/lang/lang.js)
+    try {
+      if (localStorage.getItem('board-talk:lang') === 'en') {
+        document.documentElement.lang = 'en';
+        document.querySelector('.load-note').textContent = 'Loading…';
+      }
+    } catch (e) {}
     // 파일을 더블클릭해서 열면(file://) 브라우저가 화면 코드를 막는다. 그때는 웹서버로 여는 방법을 알려 준다.
     if (location.protocol === 'file:') {
       document.getElementById('stage').innerHTML =

@@ -1,6 +1,7 @@
 // 칸 윗면, 말 메달, 주사위 면에 붙일 그림을 캔버스로 그린다.
 import * as THREE from 'three';
 import { FONT, CELL_LOOK, cellLabel } from './looks.js';
+import { onLang } from '../lang/lang.js';
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -27,12 +28,31 @@ function toTexture(c, renderer) {
 }
 
 // 칸 윗면: 바탕색, 테두리, 왼쪽 위 번호, 가운데 이름. 크기 비율은 칸(가로:세로)과 같게.
+// 언어를 바꾸면 지금 쓰고 있는 칸 그림의 이름을 다시 그린다 (그림을 버리면 목록에서도 뺀다).
+const liveCells = new Set();
+onLang(() =>
+  liveCells.forEach(({ cell, ctx, tex }) => {
+    paintCell(ctx, cell);
+    tex.needsUpdate = true;
+  }),
+);
+
 export function cellTexture(cell, [w, h], renderer) {
-  const lk = CELL_LOOK[cell.type];
   const W = 512;
-  const H = Math.round((W * h) / w);
-  const c = canvas(W, H);
+  const c = canvas(W, Math.round((W * h) / w));
   const ctx = c.getContext('2d');
+  paintCell(ctx, cell);
+  const tex = toTexture(c, renderer);
+  const live = { cell, ctx, tex };
+  liveCells.add(live);
+  tex.addEventListener('dispose', () => liveCells.delete(live));
+  return tex;
+}
+
+function paintCell(ctx, cell) {
+  const lk = CELL_LOOK[cell.type];
+  const { width: W, height: H } = ctx.canvas;
+  ctx.clearRect(0, 0, W, H);
   const r = 64;
   roundRect(ctx, 6, 6, W - 12, H - 12, r);
   ctx.fillStyle = lk.bg;
@@ -56,7 +76,6 @@ export function cellTexture(cell, [w, h], renderer) {
     ctx.font = 'bold ' + size + 'px ' + FONT;
   }
   ctx.fillText(label, W / 2, H / 2 + 18);
-  return toTexture(c, renderer);
 }
 
 // 말 머리 메달 앞면: 사진이 있으면 사진, 없으면 말 색 + 이름 첫 글자.

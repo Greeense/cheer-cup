@@ -1,5 +1,6 @@
 // 누르면 사진 파일을 고르는 버튼. 고른 사진은 작게 줄여서 onPhoto(사진)로 돌려준다.
 import { html, useRef } from '../lib.js';
+import { t } from '../lang/lang.js';
 import { shrinkPhoto } from '../photo.js';
 
 export function PhotoPicker({ className, label, style, onPhoto, onError, children }) {
@@ -11,7 +12,7 @@ export function PhotoPicker({ className, label, style, onPhoto, onError, childre
     try {
       onPhoto(await shrinkPhoto(file));
     } catch {
-      onError('이 사진은 열 수 없어요. JPG나 PNG 사진으로 골라 주세요.');
+      onError(t('이 사진은 열 수 없어요. JPG나 PNG 사진으로 골라 주세요.'));
     }
   };
   return html`

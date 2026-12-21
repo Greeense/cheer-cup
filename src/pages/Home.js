@@ -6,6 +6,7 @@ import { RulesPopup } from '../components/RulesPopup.js';
 import { SettingsPopup } from '../components/SettingsPopup.js';
 import { GearIcon, Icon } from '../components/icons.js';
 import { samplePlayers } from '../data/players.js';
+import { lang, t } from '../lang/lang.js';
 
 export function Home({ map, cells, savedCount, quality, onNew, onContinue }) {
   const [rules, setRules] = useState(false);
@@ -15,20 +16,20 @@ export function Home({ map, cells, savedCount, quality, onNew, onContinue }) {
     <div className="home">
       <div className="home-top">
         <div className="home-text">
-          <span className="home-chip">다 같이 보는 파티 보드게임</span>
+          <span className="home-chip">${t('다 같이 보는 파티 보드게임')}</span>
           <h1>Cheer Cup!</h1>
-          <p>모여서 주사위를 굴리고,<br />도착한 칸의 미션을 해요.</p>
+          <p>${t('모여서 주사위를 굴리고,')}<br />${t('도착한 칸의 미션을 해요.')}</p>
         </div>
-        <${SceneCanvas} className="home-scene" quality=${quality} make=${(canvas) => new HomeScene(canvas, { map, players: samplePlayers(4), quality })} />
+        <${SceneCanvas} key=${lang()} className="home-scene" quality=${quality} make=${(canvas) => new HomeScene(canvas, { map, players: samplePlayers(4), quality })} />
       </div>
-      <nav className="home-menu" aria-label="시작 메뉴">
+      <nav className="home-menu" aria-label=${t('시작 메뉴')}>
         <button type="button" className="btn btn-red home-new" onClick=${onNew}>
           <svg width="60" height="60" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="#FFFFFF"></path></svg>
-          새 게임
+          ${t('새 게임')}
         </button>
         <button type="button" className="btn btn-white home-continue" onClick=${onContinue} disabled=${!savedCount}>
-          <b>이어 하기</b>
-          <small>${savedCount ? '저장된 방 ' + savedCount + '개' : '저장된 방이 없어요'}</small>
+          <b>${t('이어 하기')}</b>
+          <small>${savedCount ? t('저장된 방 {n}개', { n: savedCount }) : t('저장된 방이 없어요')}</small>
         </button>
         <button type="button" className="btn btn-white home-rules" onClick=${() => setRules(true)}>
           <${Icon} size=${56}>
@@ -36,11 +37,11 @@ export function Home({ map, cells, savedCount, quality, onNew, onContinue }) {
             <path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 2-2.8 2.6-2.8 4.3"></path>
             <circle cx="12" cy="17.6" r="0.6" fill="currentColor"></circle>
           <//>
-          게임 방법
+          ${t('게임 방법')}
         </button>
       </nav>
-      <button type="button" className="btn btn-white home-settings" onClick=${() => setSettings(true)}><${GearIcon} size=${52} />설정</button>
-      <p className="home-note">마우스나 터치로 진행해요 · 방은 이 기기에만 저장돼요</p>
+      <button type="button" className="btn btn-white home-settings" onClick=${() => setSettings(true)}><${GearIcon} size=${52} />${t('설정')}</button>
+      <p className="home-note">${t('마우스나 터치로 진행해요 · 방은 이 기기에만 저장돼요')}</p>
       ${settings && html`<${SettingsPopup} onClose=${() => setSettings(false)} />`}
       ${rules && html`<${RulesPopup} cells=${cells} onClose=${() => setRules(false)} />`}
     </div>

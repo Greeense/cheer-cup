@@ -3,6 +3,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { CardFace } from './CardFace.js';
 import { chipStyle } from './kinds.js';
+import { t, who } from '../lang/lang.js';
 
 const DECK = 30; // 화면에 그리는 카드 수 (진짜 카드 수와 상관없다). 맨 위 3장이 펼쳐진다.
 const STEPS = 6; // 섞는 동작 횟수
@@ -38,7 +39,7 @@ export function CardPicker({ step, cards, picked, left, person, people, onPick }
     return () => clearInterval(timer);
   }, []);
 
-  const title = step === 'shuffle' ? '카드를 섞고 있어요' : step === 'pick' ? person.name + '님, 한 장을 골라요' : person.name + '님이 뽑은 카드';
+  const title = step === 'shuffle' ? t('카드를 섞고 있어요') : t(step === 'pick' ? '{name}님, 한 장을 골라요' : '{name}님이 뽑은 카드', { name: who(person) });
 
   const deck = Array.from({ length: DECK }, (_, i) => {
     const slot = i - (DECK - cards.length);
@@ -62,7 +63,7 @@ export function CardPicker({ step, cards, picked, left, person, people, onPick }
         className=${'card' + (canPick ? ' can-pick' : '')}
         style=${style}
         disabled=${!canPick}
-        aria-label=${slot + 1 + '번 카드'}
+        aria-label=${t('{n}번 카드', { n: slot + 1 })}
         onClick=${() => onPick(slot)}
       >
         <span className=${'card-inner' + (open ? ' is-flipped' : '')}>
@@ -75,11 +76,11 @@ export function CardPicker({ step, cards, picked, left, person, people, onPick }
   });
 
   return html`
-    <div className="overlay" role="dialog" aria-label="미션 카드 뽑기">
-      <span className="chip" style=${chipStyle('mission')}>미션 카드 뽑기</span>
+    <div className="overlay" role="dialog" aria-label=${t('미션 카드 뽑기')}>
+      <span className="chip" style=${chipStyle('mission')}>${t('미션 카드 뽑기')}</span>
       <h2 className="cards-title">${title}</h2>
       <div className="card-area">${deck}</div>
-      <p className="cards-hint">${step === 'pick' ? '카드 한 장을 눌러 주세요 · 남은 카드 ' + left + '장' : ''}</p>
+      <p className="cards-hint">${step === 'pick' ? t('카드 한 장을 눌러 주세요 · 남은 카드 {n}장', { n: left }) : ''}</p>
     </div>
   `;
 }

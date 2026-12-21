@@ -1,3 +1,5 @@
+import { t } from '../lang/lang.js';
+
 // 3D 장면의 색과 글자. 시안 design/Main.dc.html 의 look, label을 따랐다 (쉬기칸과 빈칸 색은 새로 정함).
 
 export const FONT = '"Jua", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
@@ -21,12 +23,12 @@ export const CELL_LOOK = {
 export function cellLabel(cell) {
   if (cell.label !== undefined) return cell.label; // 홈 화면 장식처럼 이름을 따로 정한 칸
   switch (cell.type) {
-    case 'start': return '출발';
-    case 'goal': return '골인';
-    case 'mission': return '미션';
-    case 'forward': return '앞으로' + (cell.value ? ' ' + cell.value : '');
-    case 'back': return '뒤로' + (cell.value ? ' ' + cell.value : '');
-    case 'rest': return cell.value ? cell.value + '턴 쉬기' : '쉬기';
+    case 'start': return t('출발');
+    case 'goal': return t('골인');
+    case 'mission': return t('미션');
+    case 'forward': return cell.value ? t('앞으로 {n}', { n: cell.value }) : t('앞으로');
+    case 'back': return cell.value ? t('뒤로 {n}', { n: cell.value }) : t('뒤로');
+    case 'rest': return cell.value ? t('{n}턴 쉬기', { n: cell.value }) : t('쉬기');
     default: return ''; // 빈칸
   }
 }

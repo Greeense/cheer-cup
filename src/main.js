@@ -21,6 +21,7 @@ import { samplePlayers } from './data/players.js';
 import { MAPS } from './data/maps.js';
 import { fontReady } from './scene/looks.js';
 import { mountSound, musicNow, playMusic, readyMusic } from './sound/sound.js';
+import { defaultTitle, lang, learnCards, onLang, t } from './lang/lang.js';
 
 const params = new URLSearchParams(location.search);
 const quality = params.get('quality') === 'low' ? 'low' : 'high';
@@ -59,7 +60,7 @@ const savedRooms = (cells) => loadRooms().map((r) => upgradeRoom(r, cells));
 // 처음 보여 줄 화면: 시험용이면 바로 대기실, 새로고침한 것이면 열어 두었던 방, 아니면 홈
 function firstView({ cells, missions }) {
   if (params.has('players')) {
-    const test = createRoom({ title: '시험용 게임', players: samplePlayers(Number(params.get('players'))), board: cells, missions: testTimes(missions) });
+    const test = createRoom({ title: t('시험용 게임'), players: samplePlayers(Number(params.get('players'))), board: cells, missions: testTimes(missions) });
     return { page: 'waiting', room: { ...test, id: null } };
   }
   const open = openRoomId();
@@ -73,6 +74,8 @@ function App({ cells, missions, maps }) {
   const [draft, setDraft] = useState(() => newDraft(missions)); // 방 만들기에 적던 것
   const [rooms, setRooms] = useState(() => savedRooms(cells));
   const [unsaved, setUnsaved] = useState(false);
+  const [, setLang] = useState(lang); // 언어가 바뀌면 모든 화면을 다시 그린다
+  useEffect(() => onLang(setLang), []);
 
   const lastRef = useRef(room); // 마지막으로 본 방. 다음에 바뀐 방과 견주어 무슨 일이 있었는지 기록한다
 
@@ -105,7 +108,7 @@ function App({ cells, missions, maps }) {
 
   const create = () => {
     const { title, password, mapId, count, people } = draft;
-    open(keep(createRoom({ title, password, mapId, players: people.slice(0, count), missions: testTimes(draft.missions), board: cells })));
+    open(keep(createRoom({ title: title.trim() || defaultTitle(), password, mapId, players: people.slice(0, count), missions: testTimes(draft.missions), board: cells })));
     setDraft(newDraft(missions));
   };
   const shuffle = () => open(keep(startGame(room)));
@@ -154,7 +157,7 @@ function App({ cells, missions, maps }) {
 
   return html`
     ${pages[page]()}
-    ${unsaved && html`<p className="unsaved" role="alert">이 기기에 저장하지 못했어요. 게임은 할 수 있지만, 창을 닫으면 사라져요.</p>`}
+    ${unsaved && html`<p className="unsaved" role="alert">${t('이 기기에 저장하지 못했어요. 게임은 할 수 있지만, 창을 닫으면 사라져요.')}</p>`}
   `;
 }
 
@@ -182,9 +185,12 @@ const stage = document.getElementById('stage');
 mountStage(stage);
 mountSound();
 if (!hasWebGL()) {
-  showError(stage, '이 브라우저는 3D 그림(WebGL)을 그릴 수 없어요. 최신 크롬·엣지·사파리로 열어 주세요.');
+  showError(stage, t('이 브라우저는 3D 그림(WebGL)을 그릴 수 없어요. 최신 크롬·엣지·사파리로 열어 주세요.'));
 } else {
   Promise.all([loadData(), fontReady()])
-    .then(([data]) => ReactDOM.createRoot(stage).render(html`<${App} ...${data} />`))
-    .catch((e) => showError(stage, '게임 파일을 불러오지 못했어요: ' + e.message));
+    .then(([data]) => {
+      learnCards(data.missions); // 미션카드의 영어 글
+      ReactDOM.createRoot(stage).render(html`<${App} ...${data} />`);
+    })
+    .catch((e) => showError(stage, t('게임 파일을 불러오지 못했어요: ') + e.message));
 }

@@ -6,7 +6,8 @@
 //   끝난 뒤: "미션 종료"를 눌러야 닫힌다. 초기화를 누르면 처음부터 다시 셀 수 있다.
 // "미션 완료"나 "미션 종료"를 누르면 다음 사람 차례로 넘어간다.
 import { html, useState, useEffect, useRef } from '../lib.js';
-import { missionLeft, missionPaused, missionReady, timeText } from '../game/game.js';
+import { missionLeft, missionPaused, missionReady } from '../game/game.js';
+import { t, timeWords, who } from '../lang/lang.js';
 import { play } from '../sound/sound.js';
 import { CardFace } from './CardFace.js';
 import { Medal } from './TurnList.js';
@@ -46,15 +47,15 @@ export function MissionPopup({ room, people, doer, onStart, onPause, onResume, o
   `;
 
   return html`
-    <div className="overlay card-stage" role="dialog" aria-label="미션">
+    <div className="overlay card-stage" role="dialog" aria-label=${t('미션')}>
       <div className="stage-card"><${CardFace} card=${room.drawnCard} people=${people} /></div>
       <div className="stage-side">
-        <span className="stage-who"><${Medal} person=${doer} size=${ready ? 150 : 84} /><b>${doer.name}님</b></span>
+        <span className="stage-who"><${Medal} person=${doer} size=${ready ? 150 : 84} /><b>${t('{name}님', { name: who(doer) })}</b></span>
         ${ready
           ? html`
-              <p className="stage-talk">${seconds ? '준비되면 시작해요. ' + timeText(seconds) + ' 안에 해 주세요.' : '미션을 다 하면 눌러 주세요.'}</p>
-              <button type="button" className="btn btn-red stage-btn" onClick=${seconds ? onStart : onEnd}>${seconds ? '미션 시작' : '미션 완료'}</button>
-              <button type="button" className="btn btn-white stage-btn" onClick=${onRedraw}>다시 뽑기</button>
+              <p className="stage-talk">${seconds ? t('준비되면 시작해요. {time} 안에 해 주세요.', { time: timeWords(seconds) }) : t('미션을 다 하면 눌러 주세요.')}</p>
+              <button type="button" className="btn btn-red stage-btn" onClick=${seconds ? onStart : onEnd}>${seconds ? t('미션 시작') : t('미션 완료')}</button>
+              <button type="button" className="btn btn-white stage-btn" onClick=${onRedraw}>${t('다시 뽑기')}</button>
             `
           : html`
               <div className=${'mission-timer' + (over ? ' is-over' : paused ? ' is-paused' : '') + (long ? ' is-long' : '')}>
@@ -66,13 +67,13 @@ export function MissionPopup({ room, people, doer, onStart, onPause, onResume, o
                   ></circle>
                 </svg>
                 <span className="mission-left" role="timer">
-                  ${over ? html`<b>끝!</b>` : html`<b>${long ? clock(left) : left}</b><small>${paused ? '멈춤' : long ? '남음' : '초 남음'}</small>`}
+                  ${over ? html`<b>${t('끝!')}</b>` : html`<b>${long ? clock(left) : left}</b><small>${paused ? t('멈춤') : long ? t('남음') : t('초 남음')}</small>`}
                 </span>
               </div>
               <div className="mission-foot">
-                ${RoundButton('처음부터 다시 세기', 'btn-white', ResetIcon, onReset, room.missionPausedMs === seconds * 1000)}
-                ${!over && (paused ? RoundButton('이어서 세기', 'btn-red', PlayIcon, onResume) : RoundButton('멈춤', 'btn-red', PauseIcon, onPause))}
-                <button type="button" className=${'btn stage-btn ' + (over ? 'btn-red' : 'btn-white')} onClick=${onEnd}>${over ? '미션 종료' : '미션 완료'}</button>
+                ${RoundButton(t('처음부터 다시 세기'), 'btn-white', ResetIcon, onReset, room.missionPausedMs === seconds * 1000)}
+                ${!over && (paused ? RoundButton(t('이어서 세기'), 'btn-red', PlayIcon, onResume) : RoundButton(t('멈추기'), 'btn-red', PauseIcon, onPause))}
+                <button type="button" className=${'btn stage-btn ' + (over ? 'btn-red' : 'btn-white')} onClick=${onEnd}>${over ? t('미션 종료') : t('미션 완료')}</button>
               </div>
             `}
       </div>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <!-- 멀리 있는 구름: 작고 흐려서 천천히 흘러간다 (sky.svg 위에 깐다) -->
+  <!-- 가로로 이어 붙여 흘려보내므로, 오른쪽 끝에 걸친 구름은 왼쪽 끝에도 한 번 더 그린다 -->
+  <defs>
+    <g id="cloud"><rect x="0" y="60" width="330" height="84" rx="42"/><circle cx="112" cy="70" r="60"/><circle cx="202" cy="58" r="76"/></g>
+  </defs>
+  <g fill="#ffffff">
+    <use href="#cloud" x="690" y="26" opacity=".7"/>
+    <use href="#cloud" transform="translate(760 560) scale(.8)" opacity=".65"/>
+  </g>
+</svg>

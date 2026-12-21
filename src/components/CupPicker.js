@@ -7,6 +7,7 @@ import { DRINKS } from '../data/drinks.js';
 import { SceneCanvas } from './SceneCanvas.js';
 import { PhotoPicker } from './PhotoPicker.js';
 import { CloseButton } from './icons.js';
+import { t } from '../lang/lang.js';
 
 // 참가자 칸에 넣는 작은 컵 그림
 export function CupPicture({ color, base, drink }) {
@@ -23,24 +24,24 @@ export function CupPicker({ person, owners, quality, onChange, onColor, onError,
   const viewRef = useRef(null);
   const { color, base, drink, photo, num } = person;
   const name = person.name.trim() || num + '번';
-  const title = person.name.trim() ? name + '님의 컵' : num + '번 참가자의 컵';
+  const title = person.name.trim() ? t('{name}님의 컵', { name }) : t('{n}번 참가자의 컵', { n: num });
 
   useEffect(() => viewRef.current.show({ name, color, base, drink, photo }), [color, drink, photo]);
 
   return html`
     <div className="overlay">
-      <div className="dialog cup-dialog" role="dialog" aria-label=${title + ' 고르기'}>
+      <div className="dialog cup-dialog" role="dialog" aria-label=${t('{title} 고르기', { title })}>
         <${CloseButton} onClick=${onClose} />
         <${SceneCanvas}
           className="cup-view"
-          label="고른 컵"
+          label=${t('고른 컵')}
           quality=${quality}
           make=${(canvas) => (viewRef.current = new CupView(canvas, { quality }))}
         />
         <div className="cup-options">
           <h2>${title}</h2>
           <section>
-            <h3>컵 색 <small>다른 사람 색을 고르면 서로 바꿔요</small></h3>
+            <h3>${t('컵 색')} <small>${t('다른 사람 색을 고르면 서로 바꿔요')}</small></h3>
             <div className="cup-colors">
               ${CUP_COLORS.map((c) => {
                 const on = c.color === color;
@@ -51,7 +52,7 @@ export function CupPicker({ person, owners, quality, onChange, onColor, onError,
                     type="button"
                     className=${'cup-color' + (on ? ' is-on' : '')}
                     style=${{ background: c.color }}
-                    aria-label=${c.name + (owner && !on ? ' (' + owner + '번이 쓰는 색)' : '')}
+                    aria-label=${t(c.name) + (owner && !on ? ' ' + t('({n}번이 쓰는 색)', { n: owner }) : '')}
                     aria-pressed=${on}
                     onClick=${() => onColor(c)}
                   >
@@ -62,7 +63,7 @@ export function CupPicker({ person, owners, quality, onChange, onColor, onError,
             </div>
           </section>
           <section>
-            <h3>컵에 담을 것</h3>
+            <h3>${t('컵에 담을 것')}</h3>
             <div className="cup-drinks">
               ${DRINKS.map(
                 (d) => html`
@@ -73,16 +74,16 @@ export function CupPicker({ person, owners, quality, onChange, onColor, onError,
                     aria-pressed=${d.id === drink}
                     onClick=${() => onChange({ drink: d.id })}
                   >
-                    <i style=${{ background: d.color }}></i>${d.name}
+                    <i style=${{ background: d.color }}></i>${t(d.name)}
                   </button>
                 `,
               )}
             </div>
           </section>
           <section className="cup-photo">
-            <${PhotoPicker} className="btn btn-white" onPhoto=${(p) => onChange({ photo: p })} onError=${onError}>${photo ? '사진 바꾸기' : '사진 넣기'}<//>
-            ${photo && html`<button type="button" className="btn btn-white" onClick=${() => onChange({ photo: null })}>사진 빼기</button>`}
-            <button type="button" className="btn btn-red" onClick=${onClose}>다 골랐어요</button>
+            <${PhotoPicker} className="btn btn-white" onPhoto=${(p) => onChange({ photo: p })} onError=${onError}>${photo ? t('사진 바꾸기') : t('사진 넣기')}<//>
+            ${photo && html`<button type="button" className="btn btn-white" onClick=${() => onChange({ photo: null })}>${t('사진 빼기')}</button>`}
+            <button type="button" className="btn btn-red" onClick=${onClose}>${t('다 골랐어요')}</button>
           </section>
         </div>
       </div>

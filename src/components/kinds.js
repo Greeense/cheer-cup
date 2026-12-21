@@ -1,4 +1,6 @@
 // 이름표(칩)의 이름. 앞으로·뒤로·쉬기 팝업의 색은 칸 색(scene/looks.js)을 그대로 쓴다. 미션카드 자체의 색은 base.css의 --card에 있다.
+import { isNumberName, t } from '../lang/lang.js';
+
 export const KINDS = {
   mission: { name: '미션', chipBg: '#DCE8FF', chipFg: '#1D3F99' },
   forward: { name: '보상' },
@@ -12,4 +14,5 @@ export const chipStyle = (kind) => ({ background: KINDS[kind].chipBg, color: KIN
 export const CARD_IMAGE = new URL('../images/card-mission.png', import.meta.url).href;
 
 // 지명 표시: "2번 참가자(현우)에게". 이름이 없으면 "2번 참가자에게"
-export const whoText = (person) => person.num + '번 참가자' + (person.name && person.name !== person.num + '번' ? '(' + person.name + ')' : '') + '에게';
+export const whoText = (person) =>
+  isNumberName(person) ? t('{n}번 참가자에게', { n: person.num }) : t('{n}번 참가자({name})에게', { n: person.num, name: person.name });

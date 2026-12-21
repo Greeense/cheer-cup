@@ -4,7 +4,8 @@
 // 시간을 넣은 카드만 게임에서 타이머가 나온다.
 // 여기서 본 지명 번호가 게임에서도 그대로 나온다 (game.js의 drawTargets, refitTargets).
 import { html, useEffect, useRef, useState } from '../lib.js';
-import { CARD_TEXT_MAX, MISSION_TIMES, cardTarget, cardText, timeText } from '../game/game.js';
+import { CARD_TEXT_MAX, MISSION_TIMES, cardTarget, cardText } from '../game/game.js';
+import { cardWords, lang, t, textSize, timeWords, who } from '../lang/lang.js';
 import { CardFace } from './CardFace.js';
 import { CupPicture } from './CupPicker.js';
 import { Medal } from './TurnList.js';
@@ -46,11 +47,11 @@ export function CardSettings({ cards, people, onEdit, onClose }) {
   const shown = groupOf(act);
   const pages = Math.ceil(shown.length / PAGE);
   return html`
-    <div className="cards-page" role="dialog" aria-label="미션카드 설정">
+    <div className="cards-page" role="dialog" aria-label=${t('미션카드 설정')}>
       <${CloseButton} onClick=${onClose} />
       <header className="cards-head">
-        <h1>미션카드</h1>
-        <div className="cards-tabs" role="group" aria-label="카드 묶음">
+        <h1>${t('미션카드')}</h1>
+        <div className="cards-tabs" role="group" aria-label=${t('카드 묶음')}>
           ${GROUPS.map(
             ([name, which]) => html`
               <button
@@ -63,26 +64,26 @@ export function CardSettings({ cards, people, onEdit, onClose }) {
                   setPage(0);
                 }}
               >
-                ${name} ${groupOf(which).length}장
+                ${t('{name} {n}장', { name: t(name), n: groupOf(which).length })}
               </button>
             `,
           )}
         </div>
       </header>
       <div className="cards-spread">
-        <button type="button" className="btn btn-white cards-arrow" aria-label="앞 카드들" disabled=${page === 0} onClick=${() => setPage(page - 1)}><${PrevIcon} size=${64} /></button>
+        <button type="button" className="btn btn-white cards-arrow" aria-label=${t('앞 카드들')} disabled=${page === 0} onClick=${() => setPage(page - 1)}><${PrevIcon} size=${64} /></button>
         <ul key=${act + '-' + page}>
           ${shown.slice(page * PAGE, (page + 1) * PAGE).map(
             (c, i) => html`<li key=${c.id} style=${{ animationDelay: i * 0.025 + 's' }}><${MiniCard} card=${c} people=${people} onClick=${() => setEditing(cards.indexOf(c))} /></li>`,
           )}
         </ul>
-        <button type="button" className="btn btn-white cards-arrow" aria-label="다음 카드들" disabled=${page === pages - 1} onClick=${() => setPage(page + 1)}><${NextIcon} size=${64} /></button>
+        <button type="button" className="btn btn-white cards-arrow" aria-label=${t('다음 카드들')} disabled=${page === pages - 1} onClick=${() => setPage(page + 1)}><${NextIcon} size=${64} /></button>
       </div>
       <footer className="cards-foot">
-        <span className="cards-dots" aria-label=${pages + '쪽 중 ' + (page + 1) + '쪽'}>
+        <span className="cards-dots" aria-label=${t('{all}쪽 중 {n}쪽', { all: pages, n: page + 1 })}>
           ${Array.from({ length: pages }, (_, i) => html`<i key=${i} className=${i === page ? 'is-on' : ''}></i>`)}
         </span>
-        <p>${changed ? html`<b>${changed}장을 바꿨어요.</b> 이 방에서만 나와요.` : '카드를 누르면 내 마음대로 바꿀 수 있어요.'}</p>
+        <p>${changed ? html`<b>${t('{n}장을 바꿨어요.', { n: changed })}</b> ${t('이 방에서만 나와요.')}` : t('카드를 누르면 내 마음대로 바꿀 수 있어요.')}</p>
       </footer>
     </div>
   `;
@@ -90,17 +91,17 @@ export function CardSettings({ cards, people, onEdit, onClose }) {
 
 // 펼쳐 놓은 작은 카드 한 장
 function MiniCard({ card, people, onClick }) {
-  const who = people.find((p) => p.num === cardTarget(card));
-  const text = cardText(card);
+  const pal = people.find((p) => p.num === cardTarget(card));
+  const text = cardWords(cardText(card));
   return html`
-    <button type="button" className=${'mini-card' + (isChanged(card) ? ' is-changed' : '')} aria-label=${card.id + '번 카드 바꾸기: ' + text} onClick=${onClick}>
+    <button type="button" className=${'mini-card' + (isChanged(card) ? ' is-changed' : '')} aria-label=${t('{n}번 카드 바꾸기: {text}', { n: card.id, text })} onClick=${onClick}>
       <span className="mini-num">${card.id}</span>
       ${isChanged(card) && html`<span className="mini-pen"><${PencilIcon} size=${28} /></span>`}
-      <span className=${'mini-text' + ([...text].length > LONG ? ' is-long' : '')}>${text}</span>
+      <span className=${'mini-text' + (textSize(text) > LONG ? ' is-long' : '')}>${text}</span>
       <img src=${CARD_IMAGE} alt="" draggable=${false} />
       <span className="mini-tags">
-        ${who && html`<span><${Medal} person=${who} size=${38} /><b>${who.name}</b></span>`}
-        ${!!card.seconds && html`<span className="is-time"><${ClockIcon} size=${30} />${timeText(card.seconds)}</span>`}
+        ${pal && html`<span><${Medal} person=${pal} size=${38} /><b>${who(pal)}</b></span>`}
+        ${!!card.seconds && html`<span className="is-time"><${ClockIcon} size=${30} />${timeWords(card.seconds)}</span>`}
       </span>
     </button>
   `;
@@ -110,7 +111,8 @@ function MiniCard({ card, people, onClick }) {
 // 엔터를 치면 다음 카드로 넘어가서 여러 장을 이어서 쓸 수 있다.
 function CardEditor({ card, people, onChange, onPrev, onNext, onClose }) {
   const target = cardTarget(card);
-  const text = card.custom ?? card.text;
+  const text = card.custom ?? cardWords(card.text);
+  const max = lang() === 'en' ? 60 : CARD_TEXT_MAX; // 영어는 글자가 좁아서 더 쓸 수 있다
   const inputRef = useRef(null);
 
   // 글 칸의 높이를 글에 맞춘다 (카드 가운데에 놓이게)
@@ -130,17 +132,17 @@ function CardEditor({ card, people, onChange, onPrev, onNext, onClose }) {
     <button key=${name} type="button" className=${on ? 'is-on' : ''} aria-pressed=${on} aria-label=${name} onClick=${onClick}>${inside}</button>
   `;
   return html`
-    <div className="cards-page card-editor" role="dialog" aria-label=${'미션카드 ' + card.id + '번 바꾸기'}>
-      <button type="button" className="btn btn-white cards-arrow" aria-label="이전 카드" onClick=${onPrev}><${PrevIcon} size=${64} /></button>
+    <div className="cards-page card-editor" role="dialog" aria-label=${t('미션카드 {n}번 바꾸기', { n: card.id })}>
+      <button type="button" className="btn btn-white cards-arrow" aria-label=${t('이전 카드')} onClick=${onPrev}><${PrevIcon} size=${64} /></button>
       <div className="editor-card">
         <${CardFace} card=${{ ...card, text, target }} people=${people}>
           <textarea
             ref=${inputRef}
-            className=${'card-text' + ([...text].length > 28 ? ' is-long' : '')}
+            className=${'card-text' + (textSize(text) > 28 ? ' is-long' : '')}
             rows="1"
-            maxLength=${CARD_TEXT_MAX}
-            aria-label="카드 내용"
-            placeholder=${card.text}
+            maxLength=${max}
+            aria-label=${t('카드 내용')}
+            placeholder=${cardWords(card.text)}
             value=${text}
             onChange=${(e) => onChange({ custom: e.target.value.replace(/\s*\n\s*/g, ' ') })}
             onKeyDown=${(e) => {
@@ -150,7 +152,7 @@ function CardEditor({ card, people, onChange, onPrev, onNext, onClose }) {
             }}
           ></textarea>
         <//>
-        <p><${PencilIcon} size=${34} />글은 카드에 바로 쓰면 돼요 <b>${[...text].length}/${CARD_TEXT_MAX}</b></p>
+        <p><${PencilIcon} size=${34} />${t('글은 카드에 바로 쓰면 돼요')} <b>${[...text].length}/${max}</b></p>
         <div className="editor-tools">
           <button
             type="button"
@@ -160,29 +162,29 @@ function CardEditor({ card, people, onChange, onPrev, onNext, onClose }) {
               inputRef.current.focus();
             }}
           >
-            새로 쓰기
+            ${t('새로 쓰기')}
           </button>
-          <button type="button" className="btn btn-white" disabled=${!isChanged(card)} onClick=${() => onChange({ custom: undefined, pick: undefined, seconds: undefined })}>원래대로</button>
+          <button type="button" className="btn btn-white" disabled=${!isChanged(card)} onClick=${() => onChange({ custom: undefined, pick: undefined, seconds: undefined })}>${t('원래대로')}</button>
         </div>
       </div>
-      <button type="button" className="btn btn-white cards-arrow" aria-label="다음 카드" onClick=${onNext}><${NextIcon} size=${64} /></button>
+      <button type="button" className="btn btn-white cards-arrow" aria-label=${t('다음 카드')} onClick=${onNext}><${NextIcon} size=${64} /></button>
       <div className="editor-side">
         <section>
-          <h2>누가 할까요?</h2>
-          <div className="editor-who" role="group" aria-label="지명">
-            ${choice(!target, '뽑은 사람', () => onChange({ pick: 0 }), html`<i className="card-mark" aria-hidden="true"></i><span>뽑은 사람</span>`)}
+          <h2>${t('누가 할까요?')}</h2>
+          <div className="editor-who" role="group" aria-label=${t('지명')}>
+            ${choice(!target, t('뽑은 사람'), () => onChange({ pick: 0 }), html`<i className="card-mark" aria-hidden="true"></i><span>${t('뽑은 사람')}</span>`)}
             ${people.map((p) =>
-              choice(p.num === target, p.num + '번 ' + p.name, () => onChange({ pick: p.num }), html`<${CupPicture} color=${p.color} base=${p.base} drink=${p.drink} /><span>${p.name}</span>`),
+              choice(p.num === target, t('{n}번 {name}', { n: p.num, name: who(p) }), () => onChange({ pick: p.num }), html`<${CupPicture} color=${p.color} base=${p.base} drink=${p.drink} /><span>${who(p)}</span>`),
             )}
           </div>
         </section>
         <section>
-          <h2>시간을 잴까요?</h2>
-          <div className="editor-time" role="group" aria-label="시간">
-            ${[0, ...MISSION_TIMES].map((s) => choice(s === (card.seconds || 0), s ? timeText(s) : '안 재요', () => onChange({ seconds: s }), s ? timeText(s) : '안 재요'))}
+          <h2>${t('시간을 잴까요?')}</h2>
+          <div className="editor-time" role="group" aria-label=${t('시간')}>
+            ${[0, ...MISSION_TIMES].map((s) => choice(s === (card.seconds || 0), s ? timeWords(s) : t('안 재요'), () => onChange({ seconds: s }), s ? timeWords(s) : t('안 재요')))}
           </div>
         </section>
-        <button type="button" className="btn btn-red editor-done" onClick=${onClose}>다 바꿨어요</button>
+        <button type="button" className="btn btn-red editor-done" onClick=${onClose}>${t('다 바꿨어요')}</button>
       </div>
     </div>
   `;

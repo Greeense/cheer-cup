@@ -13,6 +13,64 @@
 .result {
   background: url('../images/sky.svg') center bottom / cover no-repeat;
 }
+/* 흘러가는 구름: 하늘(sky.svg) 위, 글과 버튼 아래에 두 겹으로 깐다. 멀리 있는 구름은 천천히, 가까이 있는 구름은 조금 빨리
+   왼쪽에서 오른쪽으로 간다. 구름 그림을 가로로 두 장 이어 붙여 한 장 너비만큼 옮기기를 되풀이하므로 끊기지 않는다.
+   미션카드 설정 화면(card-settings.css의 .cards-page)도 같이 쓴다. */
+.home,
+.waiting,
+.result,
+.cards-page {
+  isolation: isolate; /* 구름(z-index: -1)이 하늘 위, 글 아래에 오게 */
+  overflow: hidden;
+}
+.home::before,
+.home::after,
+.waiting::before,
+.waiting::after,
+.result::before,
+.result::after,
+.cards-page::before,
+.cards-page::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -1920px;
+  z-index: -1;
+  width: 3840px;
+  height: 1080px;
+  background: url('../images/clouds-far.svg') left top / 1920px 1080px repeat-x;
+  pointer-events: none;
+  animation: clouds-drift 150s linear infinite;
+  will-change: transform;
+}
+.home::after,
+.waiting::after,
+.result::after,
+.cards-page::after {
+  background-image: url('../images/clouds-near.svg');
+  animation-duration: 95s;
+}
+@keyframes clouds-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(1920px);
+  }
+}
+/* 움직임을 줄여 달라고 한 기기에서는 구름이 제자리에 있다 */
+@media (prefers-reduced-motion: reduce) {
+  .home::before,
+  .home::after,
+  .waiting::before,
+  .waiting::after,
+  .result::before,
+  .result::after,
+  .cards-page::before,
+  .cards-page::after {
+    animation: none;
+  }
+}
 .home-top {
   position: relative;
   flex: 1;
@@ -189,11 +247,16 @@
   gap: 14px;
 }
 .rules-kinds li i {
-  width: 172px;
+  min-width: 172px;
+  padding: 0 12px;
+  white-space: nowrap;
   height: 68px;
   border: 4px solid;
   border-radius: 18px;
   font-size: 34px;
+}
+:lang(en) .rules-kinds li i {
+  font-size: 30px;
 }
 .rules-end p {
   margin: 0 0 18px;

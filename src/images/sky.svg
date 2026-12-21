@@ -1,16 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
-  <!-- 홈, 대기실, 결과 화면의 바탕: 하늘, 구름, 언덕 -->
+  <!-- 홈, 대기실, 결과, 미션카드 설정 화면의 바탕: 하늘과 언덕. 구름은 흘러가도록 clouds-far.svg, clouds-near.svg에 따로 있다 (home.css) -->
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc6f3"/><stop offset="1" stop-color="#c0eafc"/></linearGradient>
-    <g id="cloud"><rect x="0" y="60" width="330" height="84" rx="42"/><circle cx="112" cy="70" r="60"/><circle cx="202" cy="58" r="76"/></g>
   </defs>
   <rect width="1920" height="1080" fill="url(#sky)"/>
-  <g fill="#ffffff">
-    <use href="#cloud" x="690" y="26" opacity=".7"/>
-    <use href="#cloud" transform="translate(1560 110) scale(1.15)" opacity=".8"/>
-    <use href="#cloud" transform="translate(-120 560) scale(1.1)" opacity=".75"/>
-    <use href="#cloud" transform="translate(760 560) scale(.8)" opacity=".65"/>
-  </g>
   <path d="M0 872C260 776 520 776 830 850S1500 900 1920 776V1080H0Z" fill="#a6dc86"/>
   <path d="M0 960C340 880 700 900 1010 944S1640 968 1920 892V1080H0Z" fill="#86ca68"/>
 </svg>

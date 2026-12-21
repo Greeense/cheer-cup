@@ -5,6 +5,7 @@ import { Brand } from '../components/Brand.js';
 import { Medal } from '../components/TurnList.js';
 import { BackButton } from '../components/icons.js';
 import { fitSize } from '../components/fit.js';
+import { isNumberName, t, who } from '../lang/lang.js';
 
 const MIX_TIMES = 6; // 자리를 바꾸는 횟수
 const MIX_MS = 260; // 한 번 바꾸는 시간 (waiting.css의 transition보다 조금 길게)
@@ -58,33 +59,33 @@ export function WaitingRoom({ room, onShuffle, onStart, onExit }) {
       <section className="waiting-side">
         <div className="waiting-top">
           <${BackButton} onClick=${onExit} />
-          <${Brand} sub=${room.title + ' · ' + people.length + '명'} />
+          <${Brand} sub=${room.title + ' · ' + t('{n}명', { n: people.length })} />
         </div>
         <div className="waiting-text" aria-live="polite">
-          <h1>${mixing ? html`순서를<br />섞고 있어요` : html`순서가<br />정해졌어요!`}</h1>
-          <p>${mixing ? '누가 먼저 굴릴까요?' : '첫 차례는 ' + first.name + '님이에요.'}</p>
+          <h1>${mixing ? html`${t('순서를')}<br />${t('섞고 있어요')}` : html`${t('순서가')}<br />${t('정해졌어요!')}`}</h1>
+          <p>${mixing ? t('누가 먼저 굴릴까요?') : t('첫 차례는 {name}님이에요.', { name: who(first) })}</p>
         </div>
         <div className="waiting-buttons">
           <button type="button" className="btn btn-white shuffle-btn" onClick=${onShuffle} disabled=${mixing}>
             <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path>
             </svg>
-            다시 섞기
+            ${t('다시 섞기')}
           </button>
-          <button type="button" className="btn btn-red start-btn" onClick=${onStart} disabled=${mixing}>게임 시작</button>
+          <button type="button" className="btn btn-red start-btn" onClick=${onStart} disabled=${mixing}>${t('게임 시작')}</button>
         </div>
       </section>
 
-      <ol className=${'seats' + (mixing ? ' is-mixing' : '')} aria-label="진행 순서">
+      <ol className=${'seats' + (mixing ? ' is-mixing' : '')} aria-label=${t('진행 순서')}>
         ${people.map((_, i) => html`<li key=${'seat' + i} className="seat" style=${place(i)} aria-hidden="true"><b>${i + 1}</b></li>`)}
         ${people.map((p) => {
           const i = seats.indexOf(p.id);
           return html`
-            <li key=${p.id} className="seat-person" style=${place(i)} aria-label=${i + 1 + '번째 ' + p.name}>
+            <li key=${p.id} className="seat-person" style=${place(i)} aria-label=${t('{n}번째 {name}', { n: i + 1, name: who(p) })}>
               <${Medal} person=${p} size=${Math.round(h * (people.length > 4 ? 0.5 : 0.6))} />
               <span className="seat-text">
-                <b style=${fitSize(p.name, 68, people.length > 4 ? 244 : 640)}>${p.name}</b>
-                <small>${p.num}번 참가자</small>
+                <b style=${fitSize(who(p), 68, people.length > 4 ? 244 : 640)}>${who(p)}</b>
+                ${!isNumberName(p) && html`<small>${t('{n}번 참가자', { n: p.num })}</small>`}
               </span>
             </li>
           `;

@@ -1,5 +1,6 @@
 // 여러 화면에서 같이 쓰는 작은 그림과 버튼.
 import { html } from '../lib.js';
+import { t } from '../lang/lang.js';
 
 export function Icon({ size = 48, width = 2.2, fill = 'none', children }) {
   return html`
@@ -30,6 +31,11 @@ export const GearIcon = ({ size }) => html`<${Icon} size=${size} width=${2.6}>
   <circle cx="12" cy="12" r="1.6"></circle>
   <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"></path>
 <//>`;
+// 언어
+export const GlobeIcon = ({ size }) => html`<${Icon} size=${size}>
+  <circle cx="12" cy="12" r="9"></circle>
+  <path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"></path>
+<//>`;
 // on이 false면 ×를 그린다
 export const SpeakerIcon = ({ size, on = true }) => html`<${Icon} size=${size}>
   <path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5z" fill="currentColor"></path>
@@ -44,14 +50,14 @@ export const MusicIcon = ({ size, on = true }) => html`<${Icon} size=${size}>
 
 // 창 오른쪽 위 X
 export const CloseButton = ({ onClick }) => html`
-  <button type="button" className="dialog-close" aria-label="닫기" onClick=${onClick}>
+  <button type="button" className="dialog-close" aria-label=${t('닫기')} onClick=${onClick}>
     <${Icon} width=${2.6}><path d="M6 6l12 12M18 6L6 18"></path><//>
   </button>
 `;
 
 // 화면 왼쪽 위 뒤로 가기
 export const BackButton = ({ onClick, label = '홈으로' }) => html`
-  <button type="button" className="btn btn-white back-btn" aria-label=${label} onClick=${onClick}>
+  <button type="button" className="btn btn-white back-btn" aria-label=${t(label)} onClick=${onClick}>
     <${PrevIcon} size=${56} />
   </button>
 `;
