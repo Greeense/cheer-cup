@@ -140,7 +140,7 @@ export function CreateRoom({ draft, setDraft, quality, onCreate, onBack }) {
                   onChange=${(e) => changePerson(i, { name: e.target.value })}
                 />
                 <button type="button" className="person-cup" aria-label=${t('{n}번 컵 고르기', { n: num })} onClick=${() => setCupOf(i)}>
-                  <${CupPicture} color=${p.color} base=${p.base} drink=${p.drink} />
+                  <${CupPicture} color=${p.color} base=${p.base} drink=${p.drink} face=${p.face} />
                 </button>
               </li>
             `;

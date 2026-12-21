@@ -302,38 +302,42 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
         <${TurnList} people=${room.order.map(personOf)} positions=${positions} skips=${skips} currentId=${finished ? null : me.id} restingId=${restingId} goal=${goalIndex(room)} />
       </aside>
 
-      <main className="board-area" aria-label=${t('보드판')}>
-        <${BoardView}
-          map=${map}
-          cells=${start.board}
-          people=${start.players.map((p) => ({ ...p, position: heldAt(start)[p.id] ?? p.position }))}
-          quality=${quality}
-          onReady=${onReady}
-        />
-        ${intro && html`<div className="toast">${t(resumed ? '이어서 해요! 지금은 {name}님 차례' : '게임 시작! 첫 차례는 {name}님', { name: who(me) })}</div>`}
-        ${!finished &&
-        html`<button type="button" className="btn btn-white map-btn exit-btn" onClick=${() => setLeaving(true)} disabled=${popupOpen}>
-          <${HomeIcon} size=${46} />${t('나가기')}
-        </button>`}
-        <${SoundButton} onClick=${() => setSettings(true)} />
-        ${!intro &&
-        !finished &&
-        html`<button type="button" className="btn btn-white map-btn" onClick=${toggleOverview} disabled=${popupOpen}>
-          ${overview ? t('차례로 돌아가기') : t('맵 전체보기')}
-        </button>`}
-        ${!busy &&
-        !dice &&
-        !finished &&
-        html`<button type="button" className="btn btn-red roll-btn" onClick=${openDice}>
-          <${DiceIcon} />
-          <span className="roll-text"><small>${t('{name}님 차례', { name: who(me) })}</small><b>${t('주사위 굴리기')}</b></span>
-        </button>`}
-        ${card?.step === 'later' &&
-        html`<button type="button" className="btn btn-card roll-btn" onClick=${openDraw}>
-          <${CardIcon} />
-          <span className="roll-text"><small>${t('{name}님 차례', { name: who(me) })}</small><b>${t('미션카드 뽑기')}</b></span>
-        </button>`}
-      </main>
+      <div className="board-col">
+        <div className="game-top">
+          <${SoundButton} onClick=${() => setSettings(true)} />
+          ${!finished &&
+          html`<button type="button" className="btn btn-white top-btn exit-btn" onClick=${() => setLeaving(true)} disabled=${popupOpen}>
+            <${HomeIcon} size=${46} />${t('나가기')}
+          </button>`}
+        </div>
+        <main className="board-area" aria-label=${t('보드판')}>
+          <${BoardView}
+            map=${map}
+            cells=${start.board}
+            people=${start.players.map((p) => ({ ...p, position: heldAt(start)[p.id] ?? p.position }))}
+            quality=${quality}
+            onReady=${onReady}
+          />
+          ${intro && html`<div className="toast">${t(resumed ? '이어서 해요! 지금은 {name}님 차례' : '게임 시작! 첫 차례는 {name}님', { name: who(me) })}</div>`}
+          ${!intro &&
+          !finished &&
+          html`<button type="button" className="btn btn-white map-btn" onClick=${toggleOverview} disabled=${popupOpen}>
+            ${overview ? t('차례로 돌아가기') : t('맵 전체보기')}
+          </button>`}
+          ${!busy &&
+          !dice &&
+          !finished &&
+          html`<button type="button" className="btn btn-red roll-btn" onClick=${openDice}>
+            <${DiceIcon} />
+            <span className="roll-text"><small>${t('{name}님 차례', { name: who(me) })}</small><b>${t('주사위 굴리기')}</b></span>
+          </button>`}
+          ${card?.step === 'later' &&
+          html`<button type="button" className="btn btn-card roll-btn" onClick=${openDraw}>
+            <${CardIcon} />
+            <span className="roll-text"><small>${t('{name}님 차례', { name: who(me) })}</small><b>${t('미션카드 뽑기')}</b></span>
+          </button>`}
+        </main>
+      </div>
 
       ${dice &&
       html`<${DicePopup} person=${personOf(me.id)} phase=${dice.phase} value=${dice.value} onRoll=${roll} viewRef=${diceRef} quality=${quality} />`}

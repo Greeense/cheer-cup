@@ -54,7 +54,7 @@ export function refitTargets(cards, before, after, random = Math.random) {
 const cellsOf = (board) => board.map((c, i) => ({ index: i, type: c.type, value: c.value ?? null }));
 
 // 새 게임(방)을 만든다.
-// players: [{ id?, name, photo?, color, base, drink }] (색과 컵 내용물은 규칙에 쓰지 않고 그대로 들고만 있는다)
+// players: [{ id?, name, photo?, color, base, drink, face }] (색, 컵 내용물, 표정은 규칙에 쓰지 않고 그대로 들고만 있는다)
 // board: [{ type, value? }], missions: [{ id, text, custom?, named?, target?, pick?, seconds? }]
 // seconds는 그 미션을 할 시간(초)이다. 없으면 시간을 재지 않는다.
 // 지명 번호(target)는 방 만들기 화면에서 정해 온 것을 쓰고, 없으면 여기서 정한다. 그 방에서는 바뀌지 않는다.

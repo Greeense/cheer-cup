@@ -1,9 +1,10 @@
-// 3D 컵 말: 눈 달린 컵 + 팔다리. 컵 색과 담긴 내용물(drink)을 사람마다 다르게 할 수 있다.
+// 3D 컵 말: 얼굴이 인쇄된 컵 + 팔다리. 컵 색, 표정(face), 담긴 내용물(drink)을 사람마다 다르게 할 수 있다.
 // 모두 간단한 도형을 코드로 만든다. 움직이지 않는 부분은 한 덩어리로 합쳐서 가볍게 그린다.
 // 장면은 root(자리), hop(점프), medal(카메라 쪽으로 돌리기)을 옮기고, 팔 들기·달리기·엉덩이 실룩(wiggle)·눈 깜빡임·자리에 맞추기(fit)를 부른다.
 // 쓰는 곳: 게임(scene.js), 홈 화면 장식(home.js), 컵 고르기(cupView.js)
 import * as THREE from 'three';
 import { medalTexture } from './textures.js';
+import { FACE_SIZE, faceFrame, faceTexture } from './faces.js';
 
 export const CUP_RADIUS = 0.56; // 컵 가장 넓은 곳의 반지름
 export const CUP_MEDAL_RADIUS = 0.38;
@@ -93,13 +94,6 @@ function limb(points, thick, color, seg = 14, round = 16) {
   return [part(geo, color), ...[0, 1].map((t) => part(sphere(thick(t), 16), color, { at: curve.getPointAt(t).toArray() }))];
 }
 
-// 컵 벽에 붙는 것(눈, 볼, 입)의 자리. a: 정면에서 옆으로 돌아간 각도, h: 컵 바닥부터의 높이
-function onWall(a, h, out = 0) {
-  const slope = (cupRadius(h + 0.01) - cupRadius(h - 0.01)) / 0.02;
-  const r = cupRadius(h) + out;
-  return { at: [Math.sin(a) * r, h, Math.cos(a) * r], rot: [0, a, 0], tilt: Math.atan(slope) };
-}
-
 function cupParts(color) {
   const inner = tint(color, '#FFFFFF', 0.72); // 컵 안쪽은 밝은 도자기 색
   const outer = [new THREE.Vector2(0.001, 0)];
@@ -119,36 +113,20 @@ function handleParts(color) {
   return [part(ring, color, { at: [CUP_RADIUS + 0.06, 0.43, 0] })];
 }
 
-function faceParts(color) {
-  const mouth = onWall(0, 0.29, 0.012);
-  const list = [
-    part(new THREE.CircleGeometry(0.085, 24, Math.PI, Math.PI), '#4A1620', { at: mouth.at, rot: [mouth.tilt, 0, 0] }),
-    part(new THREE.CircleGeometry(0.045, 20), '#FF8FA0', { at: [0, mouth.at[1] - 0.05, mouth.at[2] - 0.006], rot: [mouth.tilt, 0, 0], scale: [1, 0.6, 1] }),
-  ];
-  for (const s of [-1, 1]) {
-    const cheek = onWall(s * 0.78, 0.33, 0);
-    list.push(part(sphere(1, 16), tint(color, '#FFB3C0', 0.75), { at: cheek.at, rot: cheek.rot, scale: [0.075, 0.05, 0.02] }));
+// 얼굴 그림(눈, 입, 볼)을 붙이는 판: 컵 벽을 따라 휜다 (그림은 faces.js).
+// 그림의 가로는 벽을 따라 잰 거리라서, 컵 아래쪽 둥근 곳에서도 그림이 찌그러지지 않는다.
+function faceGeometry() {
+  const { w, h, bottom } = FACE_SIZE;
+  const geo = new THREE.PlaneGeometry(w, h, 48, 16);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = bottom + h / 2 + p.getY(i);
+    const r = cupRadius(y);
+    const a = p.getX(i) / r;
+    p.setXYZ(i, Math.sin(a) * (r + 0.006), y, Math.cos(a) * (r + 0.006));
   }
-  return list;
-}
-
-// 눈은 깜빡일 수 있게 따로. 가운데 높이가 0이 되게 만든다.
-const EYE_H = 0.5;
-function eyeParts() {
-  const list = [];
-  for (const s of [-1, 1]) {
-    const w = onWall(s * 0.36, EYE_H, 0);
-    const a = s * 0.36;
-    const off = (dx, dy, out) => {
-      const r = cupRadius(EYE_H) + out;
-      return [Math.sin(a) * r + Math.cos(a) * dx, dy, Math.cos(a) * r - Math.sin(a) * dx];
-    };
-    list.push(part(sphere(1, 24), '#FFFFFF', { at: [w.at[0], 0, w.at[2]], rot: w.rot, scale: [0.145, 0.185, 0.05] }));
-    list.push(part(sphere(1, 20), '#15171D', { at: off(-s * 0.015, -0.015, 0.036), rot: w.rot, scale: [0.09, 0.12, 0.03] }));
-    list.push(part(sphere(1, 12), '#FFFFFF', { at: off(-0.03, 0.04, 0.062), rot: w.rot, scale: [0.032, 0.04, 0.012] }));
-    list.push(part(sphere(1, 10), '#FFFFFF', { at: off(0.03, -0.06, 0.06), rot: w.rot, scale: [0.016, 0.02, 0.01] }));
-  }
-  return list;
+  geo.computeVertexNormals();
+  return geo;
 }
 
 // 몸통은 아래가 통통한 물방울 모양
@@ -471,7 +449,7 @@ const FILLINGS = {
   ],
 };
 
-// player: { name, color, base, photo, drink }. quality가 'low'면 빛 계산이 가벼운 재질을 쓴다.
+// player: { name, color, base, photo, drink, face }. quality가 'low'면 빛 계산이 가벼운 재질을 쓴다.
 export function createCupPawn(player, renderer, quality = 'high') {
   const keep = [];
   const own = (x) => (keep.push(x), x);
@@ -501,7 +479,7 @@ export function createCupPawn(player, renderer, quality = 'high') {
   const headAt = new THREE.Matrix4().makeRotationX(LEAN).setPosition(0, CUP_BOTTOM, 0);
   const filling = (FILLINGS[player.drink] ?? FILLINGS.coffee)();
   filling.forEach((x) => x.geo.translate(0, FILL, 0));
-  const head = [...cupParts(player.color), ...faceParts(player.color), ...filling];
+  const head = [...cupParts(player.color), ...filling];
   head.forEach((x) => x.geo.applyMatrix4(headAt));
   body.add(mesh(merge([...head, ...bodyParts(player.color)])));
 
@@ -511,13 +489,11 @@ export function createCupPawn(player, renderer, quality = 'high') {
   neck.add(handle);
   body.add(neck);
 
-  const eyes = new THREE.Group();
-  eyes.position.set(0, EYE_H, 0).applyMatrix4(headAt);
-  eyes.rotation.x = LEAN;
-  const eyeMesh = mesh(merge(eyeParts()));
-  eyeMesh.castShadow = false;
-  eyes.add(eyeMesh);
-  body.add(eyes);
+  // 얼굴: 컵 벽에 인쇄한 그림. 표정은 player.face (없으면 처음부터 있던 얼굴)
+  const faceMap = own(faceTexture(player.face, player.color, renderer));
+  const faceLook = { map: faceMap, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
+  const faceMat = own(quality === 'low' ? new THREE.MeshLambertMaterial(faceLook) : new THREE.MeshStandardMaterial({ ...faceLook, roughness: 0.42, metalness: 0 }));
+  body.add(new THREE.Mesh(own(faceGeometry().applyMatrix4(headAt)), faceMat));
 
   // 팔 두 개: 어깨와 팔꿈치에서 돌린다
   const arms = [1, -1].map((s) => {
@@ -595,9 +571,8 @@ export function createCupPawn(player, renderer, quality = 'high') {
   const blink = (now) => {
     nextBlink ??= now + 1 + Math.random() * 4;
     const since = now - nextBlink;
-    const shut = since > 0 && since < 0.16 ? Math.sin((since / 0.16) * Math.PI) : 0;
-    eyes.scale.set(1 + 0.05 * wide, (1 + 0.16 * wide) * (1 - 0.92 * shut), 1 + 0.05 * wide);
-    if (since > 0.16) nextBlink = now + 2 + Math.random() * 4;
+    faceMap.offset.y = faceFrame(wide > 0.4 ? 2 : since > 0 && since < 0.14 ? 1 : 0); // 놀란 얼굴, 감은 눈, 평소 얼굴
+    if (since > 0.14) nextBlink = now + 2 + Math.random() * 4;
   };
   // 제자리에서 폴짝. t: 0 뛰기 시작 ~ 1 착지 ~ 1.25 눌렸다 펴짐
   const jump = (t, height = 0.9) => {

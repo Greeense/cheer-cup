@@ -1,5 +1,5 @@
 // 컵 말 미리보기. 게임과 따로 열어 보는 화면이다: http://localhost:8000/preview/cups.html
-// 컵 8개의 모양·색·내용물을 바꿔 보고, 실제 보드판 위에서 어떻게 보이는지 확인한다. 여기서 고른 것은 저장하지 않는다.
+// 컵 8개의 모양·색·내용물·표정을 바꿔 보고, 실제 보드판 위에서 어떻게 보이는지 확인한다. 여기서 고른 것은 저장하지 않는다.
 import * as THREE from 'three';
 import { createCupPawn } from '../src/scene/cup.js';
 import { crowdSize, crowding, slotOffsets } from '../src/scene/scene.js';
@@ -8,6 +8,8 @@ import { buildMeadow } from '../src/scene/meadow.js';
 import { fontReady, TURN_RING } from '../src/scene/looks.js';
 import { CUP_COLORS, samplePlayers } from '../src/data/players.js';
 import { DRINKS } from '../src/data/drinks.js';
+import { FACES } from '../src/data/faces.js';
+import { faceIcon } from '../src/scene/faces.js';
 import { mountStage, onStageResize, pixelRatio, STAGE_W, STAGE_H } from '../src/stage.js';
 
 const PANEL = 290; // 아래 고르는 칸 높이 (px). 그림을 그만큼 위로 올린다.
@@ -125,6 +127,14 @@ function draw() {
     const dot = document.createElement('i');
     dot.style.background = d.color;
     b.append(dot, d.name);
+    return b;
+  }));
+  $('faces').replaceChildren(...FACES.map((f) => {
+    const b = button('face', f.name, f.id === (me.face ?? 'smile'), () => { me.face = f.id; build(chosen); draw(); });
+    const img = document.createElement('img');
+    img.src = faceIcon(f.id, me.color);
+    img.alt = '';
+    b.append(img);
     return b;
   }));
 }

@@ -6,6 +6,7 @@ import { EN } from '../src/lang/en.js';
 import { cardWords, defaultTitle, lang, learnCards, setLang, t, timeWords, who } from '../src/lang/lang.js';
 import { MAPS } from '../src/data/maps.js';
 import { DRINKS } from '../src/data/drinks.js';
+import { FACES } from '../src/data/faces.js';
 import { CUP_COLORS } from '../src/data/players.js';
 import { KINDS } from '../src/components/kinds.js';
 
@@ -57,8 +58,8 @@ test('화면과 팝업 코드의 한국어 글은 모두 영어 글이 있다 (�
   assert.deepEqual(missing, []);
 });
 
-test('맵, 컵 색, 내용물, 팝업 이름표도 영어 글이 있다', () => {
-  for (const name of [...MAPS, ...DRINKS, ...CUP_COLORS, ...Object.values(KINDS)].map((x) => x.name)) assert.ok(name in EN, name);
+test('맵, 컵 색, 내용물, 표정, 팝업 이름표도 영어 글이 있다', () => {
+  for (const name of [...MAPS, ...DRINKS, ...FACES, ...CUP_COLORS, ...Object.values(KINDS)].map((x) => x.name)) assert.ok(name in EN, name);
 });
 
 test('영어 글의 {} 자리는 한국어 글과 같다', () => {

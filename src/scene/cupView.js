@@ -88,8 +88,8 @@ const pictures = new Map(); // 한 번 그린 컵은 다시 그리지 않는다
 let studio = null;
 
 // 그림 주소(data URL)를 돌려준다. 이름표는 빼고 컵만.
-export function cupPicture({ color, base, drink }) {
-  const key = color + drink;
+export function cupPicture({ color, base, drink, face }) {
+  const key = color + drink + face;
   if (!pictures.has(key)) {
     if (!studio) {
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -102,7 +102,7 @@ export function cupPicture({ color, base, drink }) {
       studio = { renderer, scene, camera };
     }
     const { renderer, scene, camera } = studio;
-    const pawn = createCupPawn({ name: ' ', color, base, drink }, renderer);
+    const pawn = createCupPawn({ name: ' ', color, base, drink, face }, renderer);
     pawn.medal.visible = false;
     pawn.root.rotation.y = -0.25;
     scene.add(pawn.root);

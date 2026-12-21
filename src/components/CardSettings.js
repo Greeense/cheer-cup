@@ -174,7 +174,7 @@ function CardEditor({ card, people, onChange, onPrev, onNext, onClose }) {
           <div className="editor-who" role="group" aria-label=${t('지명')}>
             ${choice(!target, t('뽑은 사람'), () => onChange({ pick: 0 }), html`<i className="card-mark" aria-hidden="true"></i><span>${t('뽑은 사람')}</span>`)}
             ${people.map((p) =>
-              choice(p.num === target, t('{n}번 {name}', { n: p.num, name: who(p) }), () => onChange({ pick: p.num }), html`<${CupPicture} color=${p.color} base=${p.base} drink=${p.drink} /><span>${who(p)}</span>`),
+              choice(p.num === target, t('{n}번 {name}', { n: p.num, name: who(p) }), () => onChange({ pick: p.num }), html`<${CupPicture} color=${p.color} base=${p.base} drink=${p.drink} face=${p.face} /><span>${who(p)}</span>`),
             )}
           </div>
         </section>

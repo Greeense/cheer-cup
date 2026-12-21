@@ -2,6 +2,7 @@
 // 앞의 3가지 색은 시안 Main.dc.html 의 players()와 같다. color: 컵, base: 진한 색(신발·메달 가장자리)
 // 2026-12-21: 갈색과 마젠타(진한 분홍) 대신 노랑과 밝은 분홍(핑크)을 넣었다 (승은 요청). 전에 만든 방의 말은 그때 색 그대로다.
 import { DRINKS } from './drinks.js';
+import { FACES } from './faces.js';
 import { lang } from '../lang/lang.js';
 
 export const CUP_COLORS = [
@@ -28,8 +29,8 @@ export function inkOn(color) {
   return 1.05 / (light + 0.05) < 3 ? '#1C2B4A' : '#FFFFFF';
 }
 
-// 자리마다 처음 정해 두는 컵: 색은 서로 다르고, 내용물도 하나씩 다르다 (방 만들기에서 바꾼다)
-export const startCup = (i) => ({ color: CUP_COLORS[i].color, base: CUP_COLORS[i].base, drink: DRINKS[i].id });
+// 자리마다 처음 정해 두는 컵: 색은 서로 다르고, 내용물과 표정도 하나씩 다르다 (방 만들기에서 바꾼다)
+export const startCup = (i) => ({ color: CUP_COLORS[i].color, base: CUP_COLORS[i].base, drink: DRINKS[i].id, face: FACES[i].id });
 
 // 시험용 참가자 n명 (2~8). 주소에 ?players=4 를 붙였을 때, 홈 화면 장식, 컵 말 미리보기에서 쓴다.
 // 영어로 볼 때는 영어 이름을 쓴다 (홈 화면 장식의 메달 글자도 바뀐다)
