@@ -337,20 +337,56 @@
   font-size: 46px;
 }
 
-/* "다음 차례는 ○○님!" 창 (NextTurnPopup.js). 그 사람의 컵 색으로 칠한다 */
-.next-dialog {
-  animation: next-in 0.35s cubic-bezier(0.3, 1.5, 0.6, 1);
+/* "다음 차례는 ○○님!" 띠 (NextTurnPopup.js). 버튼처럼 보이지 않게 상자 대신 화면을 비스듬히 가로지른다 */
+.next-band {
+  position: absolute;
+  left: -100px;
+  right: -100px;
+  top: 340px;
+  height: 400px;
+  z-index: 0; /* 무늬(.flow)가 띠 색 위, 글씨 아래에 오게 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: solid #ffffff;
+  border-width: 14px 0;
+  transform: rotate(-5deg);
+  animation: next-band-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-.next-dialog .medal {
-  box-shadow: 0 0 0 10px #ffffff;
+.next-row {
+  display: flex;
+  align-items: center;
+  gap: 60px; /* 글씨는 띠와 같이 기울어진다. 똑바로 세우면 메달이 띠 밖으로 나간다 */
+  animation: next-row-in 0.45s cubic-bezier(0.3, 1.6, 0.6, 1) 0.2s backwards;
 }
-.next-lead {
-  margin: 12px 0 0;
-  font-size: 60px;
+/* 메달은 띠 안에 다 들어오고, 사진만 똑바로 선다 */
+.next-row .medal {
+  flex: none;
+  transform: rotate(5deg);
+  box-shadow: 0 0 0 12px #ffffff;
 }
-@keyframes next-in {
+.next-text {
+  text-align: left;
+  white-space: nowrap;
+}
+.next-text small {
+  display: block;
+  font-size: 64px;
+  line-height: 1.2;
+}
+.next-text b {
+  display: block;
+  font-size: 170px;
+  line-height: 1.15;
+}
+@keyframes next-band-in {
   from {
-    transform: scale(0.7);
+    transform: translateX(-2100px) rotate(-5deg);
+  }
+}
+@keyframes next-row-in {
+  from {
+    transform: scale(0.4);
     opacity: 0;
   }
 }
