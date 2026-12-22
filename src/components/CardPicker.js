@@ -2,6 +2,7 @@
 // 어떤 3장이 나올지는 game.js(dealCards)가 정한다. 여기서는 그 카드를 보여 주기만 한다.
 import { html, useState, useEffect } from '../lib.js';
 import { CardFace } from './CardFace.js';
+import { Flow } from './Flow.js';
 import { chipStyle } from './kinds.js';
 import { t, who } from '../lang/lang.js';
 
@@ -76,7 +77,8 @@ export function CardPicker({ step, cards, picked, left, person, people, onPick }
   });
 
   return html`
-    <div className="overlay" role="dialog" aria-label=${t('미션 카드 뽑기')}>
+    <div className="overlay card-pick" role="dialog" aria-label=${t('미션 카드 뽑기')}>
+      <${Flow} />
       <span className="chip" style=${chipStyle('mission')}>${t('미션 카드 뽑기')}</span>
       <h2 className="cards-title">${title}</h2>
       <div className="card-area">${deck}</div>

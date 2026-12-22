@@ -10,6 +10,7 @@ import { missionLeft, missionPaused, missionReady } from '../game/game.js';
 import { t, timeWords, who } from '../lang/lang.js';
 import { play } from '../sound/sound.js';
 import { CardFace } from './CardFace.js';
+import { Flow } from './Flow.js';
 import { Medal } from './TurnList.js';
 import { PauseIcon, PlayIcon, ResetIcon } from './icons.js';
 
@@ -48,6 +49,7 @@ export function MissionPopup({ room, people, doer, onStart, onPause, onResume, o
 
   return html`
     <div className="overlay card-stage" role="dialog" aria-label=${t('미션')}>
+      <${Flow} />
       <div className="stage-card"><${CardFace} card=${room.drawnCard} people=${people} /></div>
       <div className="stage-side">
         <span className="stage-who"><${Medal} person=${doer} size=${ready ? 150 : 84} /><b>${t('{name}님', { name: who(doer) })}</b></span>

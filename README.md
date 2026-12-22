@@ -286,7 +286,8 @@ cheer-cup/
                        DicePopup(주사위 창), CardDrawPopup(카드 뽑기 팝업),
                        CardPicker(카드 섞기·3장 고르기·뒤집기), CardFace(카드 앞면),
                        MissionPopup(미션 화면: 완료·다시 뽑기, 시간이 있으면 시작·멈춤·초기화·종료),
-                       EffectPopup(앞으로·뒤로·쉬기), GoalPopup(골인 팝업),
+                       EffectPopup(앞으로·뒤로·쉬기), NextTurnPopup(다음 차례 알림), GoalPopup(골인 팝업),
+                       Flow(카드 고르기·미션 화면 뒤에 흐르는 무늬),
                        RulesPopup(게임 방법), AskPopup(물어보기·비밀번호), PhotoPicker(사진 넣기),
                        CupPicker(컵 고르기), CardSettings(미션카드 펼쳐 보기, 글·지명·시간 고치기),
                        SceneCanvas(작은 3D 그림판 자리), SettingsPopup(효과음·배경음악 크기),
@@ -307,7 +308,8 @@ cheer-cup/
                        PNG 1200×600. 같은 이름으로 덮어쓰면 바뀜 (지금은 임시 그림).
                        maps/는 방 만들기의 맵 고르기에 나오는 작은 그림 (게임의 맵을 찍은 것),
                        sky.svg는 홈·대기실·결과 화면의 하늘 바탕, clouds-far.svg·clouds-near.svg는
-                       그 위에서 천천히 흘러가는 구름 두 겹
+                       그 위에서 천천히 흘러가는 구름 두 겹,
+                       party-pattern.svg는 카드 고르기·미션 화면 뒤에 흐르는 무늬
     data/board.json    칸 27개의 종류와 값
     data/missions.json    미션카드 50장 (이야기 30 + 행동 20, 카드마다 영어 글 en)
     data/maps/         맵마다 칸 위치·높이: field.json(들판 길), mountain.json(산 오르기), fantasy.json(판타지 지도)

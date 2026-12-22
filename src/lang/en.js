@@ -233,6 +233,8 @@ export const EN = {
   '순서 목록': 'Turn order',
   '쉬는 중': 'Resting',
   '지금 차례': 'Up now',
+  '다음 차례는': 'Next up',
+  '{name}님!': '{name}!',
   '{n}턴 쉬는 중': ({ n }) => (Number(n) === 1 ? 'Resting' : `Resting ×${n}`),
   '이어서 해요! 지금은 {name}님 차례': "Welcome back! It's {name}'s turn",
   '게임 시작! 첫 차례는 {name}님': "Let's go! {name} goes first",

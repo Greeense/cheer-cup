@@ -15,6 +15,7 @@ import { CardDrawPopup } from '../components/CardDrawPopup.js';
 import { CardPicker, SHUFFLE_MS, FLIP_MS } from '../components/CardPicker.js';
 import { MissionPopup } from '../components/MissionPopup.js';
 import { EffectPopup, effectNotice, restingNotice } from '../components/EffectPopup.js';
+import { NextTurnPopup } from '../components/NextTurnPopup.js';
 import { GoalPopup } from '../components/GoalPopup.js';
 import { AskPopup } from '../components/AskPopup.js';
 import { SettingsPopup } from '../components/SettingsPopup.js';
@@ -26,6 +27,7 @@ import { hushMusic, musicNow, play, played, playMusic } from '../sound/sound.js'
 const INTRO_MS = 2000; // 시작할 때 맵 전체를 보여 주는 시간
 const RESULT_MS = 1300; // 나온 숫자 면을 정면으로 돌린 뒤 보여 주는 시간
 const ARRIVE_MS = 600; // 도착한 칸을 보여 주고 다음 일로 넘어가기 전
+const NEXT_MS = 1800; // "다음 차례는 ○○님!" 창을 보여 주는 시간 (누르면 바로 닫힌다)
 const EFFECT_MS = 2000; // 효과 팝업(앞으로·뒤로·쉬기)을 보여 주는 시간
 
 const CardIcon = () => html`
@@ -46,6 +48,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
   const [card, setCard] = useState(null);
   const [notice, setNotice] = useState(null); // 효과 팝업에 보여 줄 글 (EffectPopup.js)
   const [restingId, setRestingId] = useState(null); // "쉬는 중"이라고 알려 주는 사람
+  const [nextId, setNextId] = useState(null); // "다음 차례는 ○○님!" 창에 보여 줄 사람
   const [overview, setOverview] = useState(true);
   const [intro, setIntro] = useState(true);
   const [busy, setBusy] = useState(true); // 시작 소개나 말 이동 중에는 주사위 버튼을 숨김
@@ -56,6 +59,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
   const diceRef = useRef(null);
   const roomRef = useRef(room);
   roomRef.current = room;
+  const closeNextRef = useRef(null); // "다음 차례" 창을 바로 닫기
   const forceRef = useRef(null); // 확인용(#debug): 다음 주사위 숫자 정하기
   const forceCardsRef = useRef(null); // 확인용(#debug): 다음에 펼칠 카드 3장 정하기
   const goneRef = useRef(false); // 게임 화면을 나갔는지
@@ -79,7 +83,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
   const finished = room.phase === 'finished';
   const resumed = start.lastRoll !== null; // 새 판이 아니라 하던 판을 이어서 하는 중인지
   const inMission = room.phase === 'mission';
-  const popupOpen = !!dice || !!notice || inMission || (!!card && card.step !== 'later');
+  const popupOpen = !!dice || !!notice || nextId !== null || inMission || (!!card && card.step !== 'later');
 
   // 미션을 하는 동안에는 말소리가 잘 들리게 배경음악을 줄인다
   useEffect(() => {
@@ -187,7 +191,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     play('goal');
   };
 
-  // 차례 넘기기: 쉬는 사람은 "쉬는 중"을 잠깐 보여 주고 건너뛴다
+  // 차례 넘기기: 쉬는 사람은 "쉬는 중"을 잠깐 보여 주고 건너뛴 뒤, 다음 사람이 누구인지 알려 준다
   const endTurn = async (done) => {
     const scene = sceneRef.current;
     const next = keep(nextTurn(done));
@@ -207,8 +211,12 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     const nid = currentPlayer(next).id;
     scene.setTurn(nid);
     scene.follow(nid);
-    setBusy(false);
+    setBusy(true); // 창이 떠 있는 동안에는 주사위 버튼을 숨긴다
+    setNextId(nid);
     play('turn');
+    await Promise.race([pause(NEXT_MS), new Promise((close) => (closeNextRef.current = close))]);
+    setNextId(null);
+    setBusy(false);
   };
 
   // 효과 보여 주기: 팝업을 잠깐 보여 준 뒤 → 앞으로·뒤로면 말을 옮기고 선 칸의 일을 이어서 하고, 쉬기면 다음 사람.
@@ -289,7 +297,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
       scene: () => sceneRef.current,
       nextDice: (v) => (forceRef.current = v),
       nextCards: (ids) => (forceCardsRef.current = ids),
-      state: () => ({ dice, card, notice, restingId, busy, overview, intro, goalShown }),
+      state: () => ({ dice, card, notice, restingId, nextId, busy, overview, intro, goalShown }),
       played: () => [...played], // 최근에 낸 소리 이름
       music: musicNow, // 지금 나오는 배경음악
     };
@@ -374,6 +382,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
         }}
       />`}
       ${notice && html`<${EffectPopup} notice=${notice} />`}
+      ${nextId !== null && html`<${NextTurnPopup} person=${personOf(nextId)} onClose=${() => closeNextRef.current?.()} />`}
       ${leaving &&
       html`<${AskPopup}
         title=${t('홈으로 나갈까요?')}

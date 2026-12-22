@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480">
+  <!-- 카드 고르기와 미션 화면 뒤로 흐르는 무늬: 컵, 주사위, 카드, 별 (src/components/Flow.js) -->
+  <!-- 이어 붙여 흘려보내므로 그림이 네모 밖으로 나가지 않게 한다. 진하기는 popup.css의 .flow에서 정한다 -->
+  <g fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(120 118) rotate(-14)">
+      <path d="M-44 -34 H40 V4 A38 38 0 0 1 2 42 H-6 A38 38 0 0 1 -44 4 Z"/>
+      <path d="M40 -20 H50 A17 17 0 0 1 50 16 H38"/>
+      <path d="M-18 -4 V-2 M14 -4 V-2 M-12 14 Q-2 24 8 14"/>
+    </g>
+    <g transform="translate(360 112) rotate(16)">
+      <rect x="-40" y="-40" width="80" height="80" rx="18"/>
+      <path d="M-17 -17 h.1 M17 17 h.1 M0 0 h.1 M17 -17 h.1 M-17 17 h.1" stroke-width="15"/>
+    </g>
+    <g transform="translate(122 356) rotate(12)">
+      <rect x="-34" y="-48" width="68" height="96" rx="14"/>
+      <path d="M-12 -14 A13 13 0 1 1 6 0 Q0 4 0 11 M0 28 h.1"/>
+    </g>
+    <path transform="translate(360 358) rotate(-10)" d="M0 -46 L13 -17 L44 -14 L21 7 L28 38 L0 22 L-28 38 L-21 7 L-44 -14 L-13 -17 Z"/>
+  </g>
+  <g fill="#ffffff"><circle cx="240" cy="30" r="9"/><circle cx="240" cy="238" r="13"/><circle cx="30" cy="238" r="9"/><circle cx="452" cy="236" r="7"/><circle cx="238" cy="440" r="7"/></g>
+</svg>

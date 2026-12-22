@@ -14,6 +14,37 @@
   text-align: center;
   color: #ffffff;
 }
+/* 카드 고르기: 뒤의 무늬가 보이게 맵을 더 가린다 */
+.card-pick {
+  background: rgba(22, 58, 138, 0.9);
+}
+/* 카드 고르기와 미션 화면 뒤에 비스듬히 흐르는 무늬 (Flow.js). 카드와 글씨보다 뒤에 있다 */
+.flow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.flow::before {
+  content: '';
+  position: absolute;
+  inset: -480px 0 0 -480px;
+  background: url('../images/party-pattern.svg') left top / 480px 480px;
+  opacity: 0.13;
+  animation: flow-drift 16s linear var(--flow-at, 0ms) infinite;
+  will-change: transform;
+}
+@keyframes flow-drift {
+  to {
+    transform: translate(480px, 480px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow::before {
+    animation: none;
+  }
+}
 .dice-head {
   display: flex;
   align-items: center;
@@ -158,7 +189,7 @@
 }
 @keyframes stage-dim {
   from {
-    background: rgba(16, 48, 92, 0.7);
+    background: rgba(22, 58, 138, 0.9);
   }
 }
 /* 카드는 뒤집힌 자리(화면 가운데)에서 왼쪽으로 옮겨 오며 조금 커진다. 카드 앞면은 520×728이고 여기서는 600×840 */
@@ -304,6 +335,24 @@
 .effect-sub {
   margin: 0;
   font-size: 46px;
+}
+
+/* "다음 차례는 ○○님!" 창 (NextTurnPopup.js). 그 사람의 컵 색으로 칠한다 */
+.next-dialog {
+  animation: next-in 0.35s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.next-dialog .medal {
+  box-shadow: 0 0 0 10px #ffffff;
+}
+.next-lead {
+  margin: 12px 0 0;
+  font-size: 60px;
+}
+@keyframes next-in {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
 }
 
 /* 묻는 창: 비밀번호, 방 지우기, 게임에서 나가기 */
