@@ -166,7 +166,7 @@ const MOUTHS = {
     ctx.arc(0.042, MOUTH_Y + 0.02, 0.042, Math.PI, Math.PI * 2);
     stroke(ctx, 0.026);
   },
-  // 뽀뽀하는 입 '3'과 작은 하트
+  // 뽀뽀하는 입 '3' (옆에 있던 작은 하트는 빨간 얼룩처럼 보여서 뺐다. 2026-12-22 승은 요청)
   kiss(ctx) {
     const y = MOUTH_Y + 0.01;
     ctx.beginPath();
@@ -174,8 +174,6 @@ const MOUTHS = {
     ctx.bezierCurveTo(0.055, y + 0.085, 0.06, y + 0.005, 0, y);
     ctx.bezierCurveTo(0.06, y - 0.005, 0.055, y - 0.085, -0.03, y - 0.065);
     stroke(ctx, 0.028, MOUTH);
-    heart(ctx, 0.15, y + 0.075, 0.05);
-    fill(ctx, HEART);
   },
   // 메롱: 웃는 입 밖으로 혀
   tongue(ctx) {

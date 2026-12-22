@@ -24,7 +24,7 @@ const LEAN = -0.14; // 머리를 살짝 뒤로 젖혀서, 위에서 내려다봐
 const WIGGLE_AXIS = 1.0; // 흔드는 축의 높이 (이보다 아래가 크게 움직인다)
 const WIGGLE_TILT = 0.15; // 좌우로 기우는 정도
 const WIGGLE_TWIST = 0.2; // 좌우로 비트는 정도
-const WIGGLE_SPEED = Math.PI * 2 * 1.6; // 1초에 1.6번 왔다 갔다
+const WIGGLE_SPEED = Math.PI * 2 * 0.8; // 1초에 0.8번 왔다 갔다 (1.6번은 너무 빨랐다)
 
 const CREAM = '#FFF8EC';
 
