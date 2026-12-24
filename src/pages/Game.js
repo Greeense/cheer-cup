@@ -1,11 +1,11 @@
 // 게임 화면. 대기실에서 순서를 섞은 방(start)을 받아 한 판을 진행하고, 골인하면 끝난 방을 onFinish로 돌려준다.
 // 방이 바뀔 때마다 곧바로 onSave로 저장한다 (움직임을 보여 주기 전에). 그래서 언제 껐다 켜도 그 자리에서 이어진다(resume).
-// 왼쪽 순서 목록, 가운데 3D 보드판, 그 위에 겹친 버튼과 팝업.
+// 왼쪽 등수 목록, 가운데 3D 보드판, 그 위에 겹친 버튼과 팝업.
 // 규칙은 game.js가 정하고, 3D 장면(BoardScene)과 주사위(DiceView)는 그 결과를 보여 주기만 한다.
 import { html, useState, useRef, useEffect, wait } from '../lib.js';
 import {
   rollDice, applyCell, dealCards, pickCard, startMission, pauseMission, resumeMission, resetMission, redrawCard, nextTurn,
-  currentPlayer, playerById, goalIndex, cardById,
+  currentPlayer, playerById, goalIndex, rankPlayers, cardById,
 } from '../game/game.js';
 import { BoardView } from '../components/BoardView.js';
 import { Brand, DiceIcon } from '../components/Brand.js';
@@ -79,6 +79,8 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
   const me = currentPlayer(room);
   const personOf = (id) => playerById(room, id);
   const positions = Object.fromEntries(room.players.map((p) => [p.id, live[p.id] ?? p.position]));
+  // 지금 등수 (화면에 보이는 말 자리로). 같은 칸이면 같은 등수이고, 먼저 굴리는 사람이 위에 온다
+  const standing = rankPlayers({ ...room, players: room.order.map((id) => ({ id, position: positions[id] })) });
   const skips = Object.fromEntries(room.players.map((p) => [p.id, p.skipTurns]));
   const finished = room.phase === 'finished';
   const resumed = start.lastRoll !== null; // 새 판이 아니라 하던 판을 이어서 하는 중인지
@@ -223,7 +225,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
   // 누르는 것 없이 저절로 넘어간다.
   const playEffect = async (next) => {
     const e = next.effect;
-    // 규칙에서는 이미 옮겼지만, 순서 목록은 말이 움직일 때 바뀌게 지금 자리를 붙잡아 둔다
+    // 규칙에서는 이미 옮겼지만, 등수 목록은 말이 움직일 때 바뀌게 지금 자리를 붙잡아 둔다
     if (e.path) setLive({ [e.playerId]: e.from });
     setRoom(next.phase === 'finished' ? { ...next, phase: 'effect' } : next);
     if (e.path) sceneRef.current.follow(e.playerId);
@@ -307,7 +309,7 @@ export function Game({ map, start, quality, debug, onSave, onFinish, onExit }) {
     <div className="game">
       <aside className="side">
         <${Brand} sub=${room.title + ' · ' + t('{n}명', { n: people.length })} />
-        <${TurnList} people=${room.order.map(personOf)} positions=${positions} skips=${skips} currentId=${finished ? null : me.id} restingId=${restingId} goal=${goalIndex(room)} />
+        <${TurnList} people=${standing.map((r) => personOf(r.playerId))} ranks=${Object.fromEntries(standing.map((r) => [r.playerId, r.rank]))} positions=${positions} skips=${skips} currentId=${finished ? null : me.id} restingId=${restingId} goal=${goalIndex(room)} />
       </aside>
 
       <div className="board-col">

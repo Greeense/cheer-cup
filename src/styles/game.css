@@ -1,6 +1,6 @@
-/* 게임 화면: 왼쪽 순서 목록, 가운데 3D 보드판 자리, 그 위에 겹친 맵 전체보기·주사위 굴리기 버튼. */
+/* 게임 화면: 왼쪽 등수 목록, 가운데 3D 보드판 자리, 그 위에 겹친 맵 전체보기·주사위 굴리기 버튼. */
 
-/* 게임 화면 배치: 왼쪽 순서 목록 + 오른쪽 보드판 */
+/* 게임 화면 배치: 왼쪽 등수 목록 + 오른쪽 보드판 */
 .game {
   position: absolute;
   inset: 0;
@@ -60,9 +60,9 @@
 .turn {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   min-height: 98px;
-  padding: 0 20px;
+  padding: 0 14px;
   border-radius: 24px;
   background: #ffffff;
   box-shadow: 0 6px 0 var(--side);
@@ -77,8 +77,10 @@
   color: var(--me-ink, #ffffff);
 }
 .turn-num {
-  width: 30px;
-  font-size: 32px;
+  flex: none;
+  width: 56px;
+  font-size: 34px;
+  white-space: nowrap;
   color: var(--muted);
   text-align: center;
 }
@@ -226,7 +228,7 @@
   box-shadow: 0 4px 0 var(--card-side);
 }
 
-/* 순서 목록에서 쉬는 사람 */
+/* 등수 목록에서 쉬는 사람 */
 .turn.is-resting:not(.is-current) .turn-text small {
   color: #5b2e9e;
   font-weight: 700;

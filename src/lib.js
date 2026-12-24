@@ -6,6 +6,6 @@ import htm from 'htm';
 export const React = window.React;
 export const ReactDOM = window.ReactDOM;
 export const html = htm.bind(React.createElement);
-export const { useState, useEffect, useRef, useCallback, useMemo } = React;
+export const { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } = React;
 
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

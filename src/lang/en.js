@@ -259,7 +259,7 @@ export const EN = {
 
   // 게임 화면
   '보드판': 'Game board',
-  '순서 목록': 'Turn order',
+  '등수 목록': 'Standings',
   '쉬는 중': 'Resting',
   '지금 차례': 'Up now',
   '다음 차례는': 'Next up',
