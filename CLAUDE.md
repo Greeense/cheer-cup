@@ -22,6 +22,7 @@
 | `docs/기획서.md` | 개발기획서 (규칙, 화면, 기술 구조, 개발 5단계, 아직 정할 것) |
 | `docs/기획서.pptx` | 기획서를 시안 기준으로 정리한 발표 자료 (20장) |
 | `README.md` | 프로젝트 소개, 실행 방법, 개발 단계 |
+| `android/` | 안드로이드 앱 (아래 "안드로이드 앱") |
 | `design/` | 화면 시안 9개 (아래 표) |
 | `logs/` | 기록 모음: `worklog/` 작업 기록, `system/` 시스템 변경 기록, `play/` 게임 중 자동 기록 파일 (설명은 `logs/README.md`) |
 
@@ -282,6 +283,16 @@ React로 옮길 때 화면 배치, 색, 크기, 게임 로직을 여기서 그�
 - 방과 진행 상황은 브라우저 저장소(localStorage)의 `board-talk:rooms` 한 곳에 저장한다. (게임 기록은 `board-talk:log`, 소리 크기는 `board-talk:sound`, 언어는 `board-talk:lang`)
 - 미션 타이머는 "끝나는 시각"을 저장해 두고 화면이 남은 초를 계산한다 (새로고침해도 타이머가 처음부터 다시 시작되지 않게). 멈춘 동안에는 그 대신 "남은 시간"을 저장한다.
 - 배포는 빌드 없이 `index.html`, `src/`, `vendor/`를 그대로 올리는 정적 사이트다.
+
+## 안드로이드 앱 (2026-12-24 승은 결정)
+
+APK로 만드는 것은 승은 결정이고, 아래는 Claude가 정한 기본값이다.
+
+- `android/`에 있다. 웹 게임(`index.html`, `src/`, `vendor/`)을 만들 때마다 그대로 복사해 넣고 WebView로 보여 준다. 게임은 웹 쪽만 고치고, 앱에 게임 코드를 따로 두지 않는다.
+- 안드로이드 10 이상, 가로 고정, 전체 화면. 인터넷 권한은 넣지 않는다.
+- 만들기: `android/`에서 `./gradlew --offline assembleRelease`. SDK는 `D:/Android/Sdk`, 자바는 `~/.jdks/temurin-23.0.2`. 새 APK를 줄 때마다 `app/build.gradle.kts`의 `versionCode`를 1 올린다.
+- **바꾸지 않는 것:** 앱 이름표(`io.github.greeense.cheercup`), 서명(이 컴퓨터의 `~/.android/debug.keystore`), 앱 안의 주소(`cheercup.invalid`). 바꾸면 새 앱으로 덮어 깔 수 없거나 저장된 방이 안 보인다.
+- APK 파일은 GitHub에 올리지 않는다 (`android/.gitignore`). 구글 플레이 스토어용이 아니다.
 
 ## 개발 단계 (기획서 "개발 단계" 요약)
 

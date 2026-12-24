@@ -375,6 +375,16 @@ TV에 띄울 때는 노트북을 TV에 연결하고 브라우저를 전체 화�
 
 배포는 `index.html`, `src/`, `vendor/`를 그대로 올리면 돼요. GitHub Pages 같은 무료 호스팅이나 집 노트북 홈서버 어디든 됩니다.
 
+### 안드로이드 앱(APK) 만들기
+
+`android/` 폴더를 IntelliJ IDEA나 Android Studio로 열거나, 그 폴더에서 아래를 실행해요. Android SDK와 자바(17 이상)가 있어야 해요. SDK 위치는 `android/local.properties`에 `sdk.dir=...`로 적어요.
+
+```bash
+./gradlew assembleRelease    # android/app/build/outputs/apk/release/app-release.apk
+```
+
+웹 게임 파일을 그대로 앱에 넣기 때문에, 게임을 고친 뒤 다시 만들기만 하면 돼요. 안드로이드 10 이상에서 돌아가요. 앱과 웹의 저장된 방은 따로예요.
+
 ## 개발 단계
 
 각 단계가 끝나면 실제로 한 판 해 볼 수 있게 만들어요.

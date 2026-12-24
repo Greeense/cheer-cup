@@ -1,0 +1,8 @@
+# 만들 때마다 새로 생기거나 이 컴퓨터에서만 쓰는 것
+.gradle/
+.idea/
+.kotlin/
+build/
+local.properties
+*.iml
+*.apk
