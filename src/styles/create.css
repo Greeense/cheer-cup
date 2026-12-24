@@ -59,7 +59,21 @@
   border-radius: 28px;
   font-size: 40px;
   font-weight: 700;
-  gap: 16px;
+  gap: 22px;
+}
+.cards-btn span {
+  min-width: 0;
+  text-align: left;
+  line-height: 1.15;
+}
+.cards-btn b {
+  display: block;
+}
+.cards-btn small {
+  display: block;
+  font-size: 28px;
+  font-weight: 400;
+  color: #1d3f99;
 }
 /* 카드 뒷면 모양 표시 (파랑) */
 .card-mark {

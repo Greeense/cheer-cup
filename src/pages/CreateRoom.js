@@ -2,12 +2,14 @@
 // 적던 것(draft)은 App이 들고 있어서, 홈에 갔다 와도 그대로 있다.
 import { html, useEffect, useState } from '../lib.js';
 import { drawTargets, refitTargets, MIN_PLAYERS, MAX_PLAYERS } from '../game/game.js';
+import { applyDeck, deleteDeck, loadDecks, renameDeck, saveDeck } from '../game/decks.js';
 import { defaultTitle, lang, t } from '../lang/lang.js';
 import { closePictures } from '../scene/cupView.js';
 import { MAPS } from '../data/maps.js';
 import { inkOn, startCup } from '../data/players.js';
 import { PhotoPicker } from '../components/PhotoPicker.js';
 import { CupPicker, CupPicture } from '../components/CupPicker.js';
+import { CardDecks } from '../components/CardDecks.js';
 import { CardSettings } from '../components/CardSettings.js';
 import { BackButton, CameraIcon, PlusIcon } from '../components/icons.js';
 
@@ -24,13 +26,16 @@ export const newDraft = (missions) => ({
   count: START_COUNT,
   people: Array.from({ length: MAX_PLAYERS }, (_, i) => ({ name: '', photo: null, ...startCup(i) })),
   missions: drawTargets(missions, START_COUNT),
+  deckId: null, // 고른 카드 묶음 (null이면 기본 카드)
+  deckDirty: false, // 묶음에 저장하지 않은 고친 카드가 있나
 });
 
 const mapPicture = (m) => new URL('../images/' + m.picture, import.meta.url).href;
 
 export function CreateRoom({ draft, setDraft, quality, onCreate, onBack }) {
   const [cupOf, setCupOf] = useState(null); // 컵을 고르는 중인 참가자 자리 (0~7)
-  const [cardsOpen, setCardsOpen] = useState(false); // 미션카드 설정 창
+  const [cardsOpen, setCardsOpen] = useState(null); // 미션카드 설정: null 닫힘 | 'decks' 묶음 고르기 | 'cards' 카드 보고 고치기
+  const [decks, setDecks] = useState(() => loadDecks()); // 저장된 카드 묶음
   const [problem, setProblem] = useState('');
   useEffect(() => closePictures, []);
 
@@ -42,7 +47,28 @@ export function CreateRoom({ draft, setDraft, quality, onCreate, onBack }) {
   };
   const setCount = (n) =>
     setDraft((d) => ({ ...d, count: n, missions: refitTargets(d.missions, d.count, n) }));
-  const editCard = (id, part) => setDraft((d) => ({ ...d, missions: d.missions.map((c) => (c.id === id ? { ...c, ...part } : c)) }));
+  const editCard = (id, part) => setDraft((d) => ({ ...d, deckDirty: true, missions: d.missions.map((c) => (c.id === id ? { ...c, ...part } : c)) }));
+  // 카드 묶음
+  const deck = decks.find((d) => d.id === draft.deckId) ?? null;
+  const chooseDeck = (next) => setDraft((d) => ({ ...d, missions: applyDeck(d.missions, next, d.count), deckId: next?.id ?? null, deckDirty: false }));
+  const keepDeck = (id, name) => {
+    const saved = saveDeck({ id: id ?? undefined, name, cards: draft.missions });
+    if (!saved) return false;
+    setDecks(loadDecks());
+    change({ deckId: saved.id, deckDirty: false });
+    return true;
+  };
+  const nameDeck = (id, name) => {
+    const ok = renameDeck(id, name);
+    setDecks(loadDecks());
+    return ok;
+  };
+  // 고른 묶음을 지우면 기본 카드로 돌아간다
+  const dropDeck = (id) => {
+    if (!deleteDeck(id)) return;
+    setDecks(loadDecks());
+    if (id === draft.deckId) chooseDeck(null);
+  };
   // 색은 서로 겹치지 않게: 다른 자리가 쓰던 색을 고르면 둘이 바꾼다
   const setColor = (i, { color, base }) =>
     setDraft((d) => {
@@ -89,8 +115,9 @@ export function CreateRoom({ draft, setDraft, quality, onCreate, onBack }) {
           </div>
         </div>
 
-        <button type="button" className="btn btn-white cards-btn" onClick=${() => setCardsOpen(true)}>
-          <i className="card-mark" aria-hidden="true"></i>${t('미션카드 설정')}
+        <button type="button" className="btn btn-white cards-btn" onClick=${() => setCardsOpen('decks')}>
+          <i className="card-mark" aria-hidden="true"></i>
+          <span><b>${t('미션카드 설정')}</b><small>${deck ? deck.name : t('기본 카드')}${draft.deckDirty && ' · ' + t('고침')}</small></span>
         </button>
       </section>
 
@@ -163,12 +190,28 @@ export function CreateRoom({ draft, setDraft, quality, onCreate, onBack }) {
         }}
         onClose=${() => setCupOf(null)}
       />`}
-      ${cardsOpen &&
+      ${cardsOpen === 'decks' &&
+      html`<${CardDecks}
+        decks=${decks}
+        deckId=${deck?.id ?? null}
+        dirty=${draft.deckDirty}
+        onChoose=${chooseDeck}
+        onRename=${nameDeck}
+        onDelete=${dropDeck}
+        onOpen=${() => setCardsOpen('cards')}
+        onClose=${() => setCardsOpen(null)}
+      />`}
+      ${cardsOpen === 'cards' &&
       html`<${CardSettings}
         cards=${draft.missions}
         people=${people.slice(0, count).map((p, i) => ({ ...p, num: i + 1, name: p.name.trim() || i + 1 + '번' }))}
+        decks=${decks}
+        deck=${deck}
+        dirty=${draft.deckDirty}
         onEdit=${editCard}
-        onClose=${() => setCardsOpen(false)}
+        onSave=${keepDeck}
+        onBack=${() => setCardsOpen('decks')}
+        onClose=${() => setCardsOpen(null)}
       />`}
     </div>
   `;

@@ -1,4 +1,4 @@
-// 미션카드 설정 (방 만들기): 카드를 진짜 카드처럼 10장씩 펼쳐 놓고 넘겨 본다. 이야기 카드와 행동 카드는 나눠서 보여 준다.
+// 미션카드 설정 (방 만들기에서 묶음을 고른 다음, CardDecks.js): 카드를 진짜 카드처럼 10장씩 펼쳐 놓고 넘겨 본다. 이야기 카드와 행동 카드는 나눠서 보여 준다.
 // 카드를 누르면 그 카드 한 장을 크게 보며 고친다(CardEditor). 글은 카드 위에 바로 쓰고, 지명할 사람과 시간은 옆에서 고른다.
 // 고친 글은 카드의 custom, 고른 지명은 pick, 시간(초)은 seconds에 들어가고, 방을 만들 때 그 방의 카드가 된다 (game.js의 cardText, cardTarget).
 // 시간을 넣은 카드만 게임에서 타이머가 나온다.
@@ -6,11 +6,12 @@
 import { html, useEffect, useRef, useState } from '../lib.js';
 import { CARD_TEXT_MAX, MISSION_TIMES, cardTarget, cardText } from '../game/game.js';
 import { cardWords, lang, t, textSize, timeWords, who } from '../lang/lang.js';
+import { SaveDeckPopup } from './CardDecks.js';
 import { CardFace } from './CardFace.js';
 import { CupPicture } from './CupPicker.js';
 import { Medal } from './TurnList.js';
 import { CARD_IMAGE } from './kinds.js';
-import { ClockIcon, CloseButton, NextIcon, PencilIcon, PrevIcon } from './icons.js';
+import { BackButton, ClockIcon, CloseButton, NextIcon, PencilIcon, PrevIcon } from './icons.js';
 
 const GROUPS = [['이야기', false], ['행동', true]]; // [이름, 카드의 act]
 const PAGE = 10; // 한 번에 펼치는 카드 수
@@ -18,7 +19,9 @@ const LONG = 24; // 이보다 긴 글은 작은 카드에서 글씨를 줄인다
 const isChanged = (card) => cardText(card) !== card.text || cardTarget(card) !== card.target || !!card.seconds;
 
 // people: 참가자 [{ num, name, color, base, drink, photo }] (지명할 사람). onEdit(id, 바뀐 부분)
-export function CardSettings({ cards, people, onEdit, onClose }) {
+// deck: 지금 고치는 묶음 (기본 카드면 null), dirty: 저장하지 않은 고친 카드가 있나, onSave(묶음 id 또는 null, 이름)은 저장했으면 true
+export function CardSettings({ cards, people, decks, deck, dirty, onEdit, onSave, onBack, onClose }) {
+  const [saving, setSaving] = useState(false); // 묶음으로 저장하는 창
   const [act, setAct] = useState(false); // 보고 있는 묶음: 이야기(false) | 행동(true)
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(null); // 고치는 중인 카드가 몇 번째인지 (펼쳐 보는 중이면 null)
@@ -50,6 +53,7 @@ export function CardSettings({ cards, people, onEdit, onClose }) {
     <div className="cards-page" role="dialog" aria-label=${t('미션카드 설정')}>
       <${CloseButton} onClick=${onClose} />
       <header className="cards-head">
+        <${BackButton} label="묶음 고르기로" onClick=${onBack} />
         <h1>${t('미션카드')}</h1>
         <div className="cards-tabs" role="group" aria-label=${t('카드 묶음')}>
           ${GROUPS.map(
@@ -69,6 +73,9 @@ export function CardSettings({ cards, people, onEdit, onClose }) {
             `,
           )}
         </div>
+        ${dirty
+          ? html`<button type="button" className="btn btn-red cards-save" onClick=${() => setSaving(true)}>${t('묶음으로 저장')}</button>`
+          : deck && html`<span className="cards-saved">${t('"{name}"에 저장됨', { name: deck.name })}</span>`}
       </header>
       <div className="cards-spread">
         <button type="button" className="btn btn-white cards-arrow" aria-label=${t('앞 카드들')} disabled=${page === 0} onClick=${() => setPage(page - 1)}><${PrevIcon} size=${64} /></button>
@@ -83,8 +90,9 @@ export function CardSettings({ cards, people, onEdit, onClose }) {
         <span className="cards-dots" aria-label=${t('{all}쪽 중 {n}쪽', { all: pages, n: page + 1 })}>
           ${Array.from({ length: pages }, (_, i) => html`<i key=${i} className=${i === page ? 'is-on' : ''}></i>`)}
         </span>
-        <p>${changed ? html`<b>${t('{n}장을 바꿨어요.', { n: changed })}</b> ${t('이 방에서만 나와요.')}` : t('카드를 누르면 내 마음대로 바꿀 수 있어요.')}</p>
+        <p>${changed ? html`<b>${t('{n}장을 바꿨어요.', { n: changed })}</b> ${dirty && t('저장하지 않으면 이 방에서만 나와요.')}` : t('카드를 누르면 내 마음대로 바꿀 수 있어요.')}</p>
       </footer>
+      ${saving && html`<${SaveDeckPopup} decks=${decks} deck=${deck} onSave=${onSave} onClose=${() => setSaving(false)} />`}
     </div>
   `;
 }
