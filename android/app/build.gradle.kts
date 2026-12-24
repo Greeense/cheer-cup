@@ -42,8 +42,8 @@ android {
         applicationId = "io.github.greeense.cheercup"
         minSdk = 29 // 안드로이드 10 이상
         targetSdk = 35
-        versionCode = 1 // 새 APK를 줄 때마다 1씩 올린다
-        versionName = "1.0"
+        versionCode = 2 // 새 APK를 줄 때마다 1씩 올린다
+        versionName = "1.1"
     }
 
     buildTypes {
